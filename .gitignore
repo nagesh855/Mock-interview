@@ -1,13 +1,17 @@
-# Environment
+# Frontend
+node_modules/
+dist/
+
+# Environment secrets
 .env
 .env.*
 !.env.example
+
+# Python & Virtual Environments
 .venv/
 env/
 venv/
 ENV/
-
-# Python
 __pycache__/
 *.py[cod]
 *$py.class
@@ -24,6 +28,11 @@ BACKEND/uploads/
 *.jpg
 *.jpeg
 *.webp
+
+# Editor & OS
+.vscode/
+.DS_Store
+Thumbs.db
 
 # Logs
 *.log
