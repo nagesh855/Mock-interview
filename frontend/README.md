@@ -1,16 +1,31 @@
-# React + Vite
+# Mock Interview frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+## Run locally
 
-Currently, two official plugins are available:
+Start the backend from the repository root:
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```powershell
+cd BACKEND
+.\.venv\Scripts\activate
+uvicorn app.main:app --reload
+```
 
-## React Compiler
+In another terminal:
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```powershell
+cd frontend
+npm install
+npm run dev
+```
 
-## Expanding the ESLint configuration
+The Vite development server proxies `/api` and `/ws` to the backend at
+`http://127.0.0.1:8000`. Set `VITE_API_BASE_URL` in `.env` only when the API
+is hosted at a different origin. Local interview practice works offline;
+registration and sign-in require the backend.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Checks
+
+```powershell
+npm run lint
+npm run build
+```

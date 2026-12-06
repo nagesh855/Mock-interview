@@ -54,12 +54,15 @@ export default function InterviewArena({ session, onComplete, onExit }) {
   const [lastSavedTime, setLastSavedTime] = useState(null);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [fewerNotice, setFewerNotice] = useState('');
+  const [finalizeError, setFinalizeError] = useState('');
 
   // Wall-clock based countdown timer to survive reloads and background tab throttling
   const [timeRemaining, setTimeRemaining] = useState(0);
 
   const autoSaveTimeoutRef = useRef(null);
   const deadlineRef = useRef(null);
+  const finalizeSessionRef = useRef(null);
+  const isFinalizingRef = useRef(false);
 
   // 1. Load questions and recover saved answers
   useEffect(() => {
@@ -203,6 +206,7 @@ export default function InterviewArena({ session, onComplete, onExit }) {
       } catch (err) {
         console.warn('Failed to auto-save answer to IndexedDB:', err);
         setSaveError(true);
+        throw err;
       } finally {
         setIsSaving(false);
       }
@@ -212,12 +216,16 @@ export default function InterviewArena({ session, onComplete, onExit }) {
 
   // 5. Complete interview session (Idempotent)
   const finalizeSession = useCallback(async () => {
-    const currentQ = questions[currentIndex];
-    if (currentQ && answers[currentQ.id] !== undefined) {
-      await persistAnswer(currentQ.id, answers[currentQ.id]);
-    }
+    if (isFinalizingRef.current) return;
+    isFinalizingRef.current = true;
+    setFinalizeError('');
 
     try {
+      const currentQ = questions[currentIndex];
+      if (currentQ && answers[currentQ.id] !== undefined) {
+        await persistAnswer(currentQ.id, answers[currentQ.id]);
+      }
+
       const completedAt = new Date().toISOString();
       const existingRecord = (await getInterviewSession(session.id)) || session;
 
@@ -251,9 +259,14 @@ export default function InterviewArena({ session, onComplete, onExit }) {
       onComplete(finalSession, questions, answers);
     } catch (err) {
       console.error('Error completing session in IndexedDB:', err);
-      onComplete(session, questions, answers);
+      isFinalizingRef.current = false;
+      setFinalizeError('Could not save your interview. Check browser storage and try completing again.');
     }
   }, [answers, currentIndex, onComplete, persistAnswer, questions, session, timeRemaining]);
+
+  useEffect(() => {
+    finalizeSessionRef.current = finalizeSession;
+  }, [finalizeSession]);
 
   // 3. Wall-clock countdown timer
   useEffect(() => {
@@ -266,12 +279,12 @@ export default function InterviewArena({ session, onComplete, onExit }) {
 
       if (diffSec <= 0) {
         clearInterval(interval);
-        finalizeSession();
+        finalizeSessionRef.current?.();
       }
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [finalizeSession, loading]);
+  }, [loading]);
 
   // Debounced auto-save on typing
   const handleAnswerChange = (e) => {
@@ -289,15 +302,19 @@ export default function InterviewArena({ session, onComplete, onExit }) {
     }
 
     autoSaveTimeoutRef.current = setTimeout(() => {
-      persistAnswer(currentQ.id, newText);
+      persistAnswer(currentQ.id, newText).catch(() => {});
     }, 500);
   };
 
   // Navigate questions with immediate persistence
-  const goToQuestion = (index) => {
+  const goToQuestion = async (index) => {
     const currentQ = questions[currentIndex];
     if (currentQ && answers[currentQ.id] !== undefined) {
-      persistAnswer(currentQ.id, answers[currentQ.id]);
+      try {
+        await persistAnswer(currentQ.id, answers[currentQ.id]);
+      } catch {
+        return;
+      }
     }
     setCurrentIndex(index);
   };
@@ -433,6 +450,11 @@ export default function InterviewArena({ session, onComplete, onExit }) {
             <div className="arena-notice-banner" role="status">
               <span className="notice-icon">ℹ️</span>
               <p>{fewerNotice}</p>
+            </div>
+          )}
+          {finalizeError && (
+            <div className="arena-notice-banner" role="alert">
+              <p>{finalizeError}</p>
             </div>
           )}
 

@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLanguage } from '../context/useLanguage';
+import { loginUser, registerUser, saveStoredAuth } from '../services/auth';
 
-export default function AuthModal({ initialMode = 'login', onClose }) {
+export default function AuthModal({ initialMode = 'login', onClose, onAuthenticated }) {
   const { t } = useLanguage();
   const authT = t.authModal;
 
@@ -13,10 +14,15 @@ export default function AuthModal({ initialMode = 'login', onClose }) {
   const [rememberMe, setRememberMe] = useState(true);
   const [authSuccessMsg, setAuthSuccessMsg] = useState('');
   const [formError, setFormError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const closeTimeoutRef = useRef(null);
 
-  const handleSubmit = (e) => {
+  useEffect(() => () => clearTimeout(closeTimeoutRef.current), []);
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setFormError('');
+    setAuthSuccessMsg('');
 
     if (!email || !password || (mode === 'register' && !name)) {
       setFormError(authT.errorRequired);
@@ -33,12 +39,22 @@ export default function AuthModal({ initialMode = 'login', onClose }) {
       return;
     }
 
-    const actionLabel = mode === 'login' ? authT.welcomeBack : authT.accountCreated;
-    setAuthSuccessMsg(`${actionLabel} (${email})`);
-
-    setTimeout(() => {
-      onClose();
-    }, 1600);
+    setIsSubmitting(true);
+    try {
+      if (mode === 'register') {
+        await registerUser({ email, password, fullName: name });
+      }
+      const auth = await loginUser({ email, password });
+      saveStoredAuth(auth, rememberMe);
+      onAuthenticated?.(auth.user);
+      const actionLabel = mode === 'login' ? authT.welcomeBack : authT.accountCreated;
+      setAuthSuccessMsg(`${actionLabel} ${auth.user.full_name}.`);
+      closeTimeoutRef.current = setTimeout(onClose, 1600);
+    } catch (error) {
+      setFormError(error.message);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleFillDemo = () => {
@@ -76,7 +92,7 @@ export default function AuthModal({ initialMode = 'login', onClose }) {
               {authT.registerTab}
             </button>
           </div>
-          <button type="button" className="modal-close-btn" onClick={onClose} aria-label="Close dialog">
+          <button type="button" className="modal-close-btn" onClick={onClose} aria-label="Close dialog" disabled={isSubmitting}>
             ✕
           </button>
         </div>
@@ -154,7 +170,7 @@ export default function AuthModal({ initialMode = 'login', onClose }) {
                   <button
                     type="button"
                     className="btn-link"
-                    onClick={() => alert(authT.forgotAlert)}
+                    onClick={() => setFormError(authT.forgotAlert)}
                   >
                     {authT.forgotPass}
                   </button>
@@ -167,8 +183,12 @@ export default function AuthModal({ initialMode = 'login', onClose }) {
                 </div>
               )}
 
-              <button type="submit" className="btn btn-primary full-width">
-                {mode === 'login' ? authT.btnSignIn : authT.btnRegister}
+              <button type="submit" className="btn btn-primary full-width" disabled={isSubmitting}>
+                {isSubmitting
+                  ? 'Please wait...'
+                  : mode === 'login'
+                    ? authT.btnSignIn
+                    : authT.btnRegister}
               </button>
 
               <div className="demo-fill-wrap">

@@ -4,6 +4,8 @@ import { useLanguage } from '../context/useLanguage';
 export default function Navbar({
   isOnline,
   onOpenAuth,
+  currentUser,
+  onLogout,
   activeSection,
   onNavigate
 }) {
@@ -154,20 +156,31 @@ export default function Navbar({
 
           {/* Auth Action Buttons */}
           <div className="auth-buttons-group">
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              onClick={() => onOpenAuth('login')}
-            >
-              {navT.login}
-            </button>
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              onClick={() => onOpenAuth('register')}
-            >
-              {navT.register}
-            </button>
+            {currentUser ? (
+              <>
+                <span className="nav-link">{currentUser.full_name}</span>
+                <button type="button" className="btn btn-outline btn-sm" onClick={onLogout}>
+                  Sign out
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={() => onOpenAuth('login')}
+                >
+                  {navT.login}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={() => onOpenAuth('register')}
+                >
+                  {navT.register}
+                </button>
+              </>
+            )}
           </div>
 
           {/* Mobile Menu Hamburger */}
@@ -240,26 +253,44 @@ export default function Navbar({
           </div>
 
           <div className="mobile-auth-actions">
-            <button
-              type="button"
-              className="btn btn-outline full-width"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onOpenAuth('login');
-              }}
-            >
-              {navT.login}
-            </button>
-            <button
-              type="button"
-              className="btn btn-primary full-width"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onOpenAuth('register');
-              }}
-            >
-              {navT.register}
-            </button>
+            {currentUser ? (
+              <>
+                <span className="nav-link">{currentUser.full_name}</span>
+                <button
+                  type="button"
+                  className="btn btn-outline full-width"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onLogout();
+                  }}
+                >
+                  Sign out
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="btn btn-outline full-width"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onOpenAuth('login');
+                  }}
+                >
+                  {navT.login}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary full-width"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onOpenAuth('register');
+                  }}
+                >
+                  {navT.register}
+                </button>
+              </>
+            )}
           </div>
         </div>
       )}

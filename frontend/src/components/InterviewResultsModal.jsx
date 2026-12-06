@@ -128,10 +128,10 @@ export default function InterviewResultsModal({ session, questions, answers, onC
               <div className="rubric-bar-item">
                 <div className="bar-label-row">
                   <span>{resT.metricStructure}</span>
-                  <span className="bar-val">{Math.round((depthScore / 30) * 100)}%</span>
+                  <span className="bar-val">{Math.round((structureScore / 20) * 100)}%</span>
                 </div>
                 <div className="metric-progress-bar">
-                  <div className="metric-progress-fill" style={{ width: `${Math.round((depthScore / 30) * 100)}%` }}></div>
+                  <div className="metric-progress-fill" style={{ width: `${Math.round((structureScore / 20) * 100)}%` }}></div>
                 </div>
                 <span className="bar-sub">{resT.metricStructureDesc}</span>
               </div>

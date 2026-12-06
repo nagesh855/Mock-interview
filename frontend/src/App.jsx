@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { LanguageProvider } from './context/LanguageProvider';
 import { useLanguage } from './context/useLanguage';
 import { initAndSeedQuestions, getInterviewSession } from './services/db';
+import { getStoredUser, clearStoredAuth } from './services/auth';
 import { INITIAL_QUESTIONS } from './data/initialQuestions';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
@@ -39,6 +40,7 @@ function AppContent() {
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
   const [authModal, setAuthModal] = useState({ open: false, mode: 'login' });
+  const [currentUser, setCurrentUser] = useState(getStoredUser);
   const [sessionConfig, setSessionConfig] = useState(null);
   const [activeSession, setActiveSession] = useState(null);
   const [resultsData, setResultsData] = useState(null);
@@ -204,6 +206,12 @@ useTheme(
       <Navbar
         isOnline={isOnline}
         onOpenAuth={handleOpenAuth}
+        currentUser={currentUser}
+        onLogout={() => {
+          clearStoredAuth();
+          setCurrentUser(null);
+          showToast('You have been signed out.');
+        }}
         activeSection={activeSection}
         onNavigate={handleNavigate}
       />
@@ -264,6 +272,10 @@ useTheme(
         <AuthModal
           initialMode={authModal.mode}
           onClose={handleCloseAuth}
+          onAuthenticated={(user) => {
+            setCurrentUser(user);
+            showToast(`Signed in as ${user.full_name}.`);
+          }}
         />
       )}
 
