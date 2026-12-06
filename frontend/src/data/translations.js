@@ -1,7 +1,7 @@
 export const TRANSLATIONS = {
   en: {
     nav: {
-      brandTitle: 'AI Mock Interview',
+      brandTitle: 'MockMate AI',
       brandSubtitle: 'Practice Platform',
       offlineTag: 'Offline-First',
       home: 'Home',
@@ -251,7 +251,7 @@ export const TRANSLATIONS = {
       subtitle: 'Democratizing competitive exam interview preparation for students and aspirants across India.',
       mainTitle: 'Empowering Aspirants from All Backgrounds',
       mainP1: 'Millions of sincere aspirants qualify preliminary and mains examinations for UPSC, APPSC, RRB, SSC CGL, Banking, and Police SI/Constable posts, but face severe stage anxiety, lack of vernacular coaching, and high travel costs for metro-city mock interview panels.',
-      mainP2: 'Our AI Mock Interview Practice platform was established to bridge this critical opportunity gap. By bringing structured board interview simulations to your personal device—with full trilingual support in Telugu, English, and Hindi—aspirants can practice anywhere, anytime.',
+      mainP2: 'MockMate AI was created to bridge this critical opportunity gap. It brings structured board interview simulations to your personal device, with Telugu, English, and Hindi support so you can practice anywhere, anytime.',
       b1Title: 'Offline-First Equity',
       b1Desc: 'Built specifically for candidates in rural and semi-urban districts with low internet bandwidth or intermittent power.',
       b2Title: 'Vernacular Confidence',
@@ -304,7 +304,7 @@ export const TRANSLATIONS = {
       phoneLabel: 'Helpline:',
       locLabel: 'Location:',
       locVal: 'Alluri Sitarama Raju District, Andhra Pradesh, India',
-      copyright: '© 2026 AI Mock Interview Practice. All rights reserved.',
+      copyright: '© 2026 MockMate AI. All rights reserved.',
       tagline: 'Practice Anywhere, Learn Anytime. Designed for offline-first educational equity.'
     },
     authModal: {
@@ -457,7 +457,7 @@ export const TRANSLATIONS = {
 
   te: {
     nav: {
-      brandTitle: 'AI మాక్ ఇంటర్వ్యూ',
+      brandTitle: 'MockMate AI',
       brandSubtitle: 'సాధన వేదిక',
       offlineTag: 'ఆఫ్‌లైన్-ఫస్ట్',
       home: 'హోమ్',
@@ -707,7 +707,7 @@ export const TRANSLATIONS = {
       subtitle: 'భారతదేశవ్యాప్తంగా ఉన్న విద్యార్థులు మరియు అభ్యర్థులకు నాణ్యమైన ఇంటర్వ్యూ శిక్షణను అందుబాటులోకి తీసుకురావడం.',
       mainTitle: 'అన్ని వర్గాల అభ్యర్థులకు సాధికారత',
       mainP1: 'UPSC, APPSC, RRB, SSC CGL, బ్యాంకింగ్ మరియు పోలీస్ SI/కానిస్టేబుల్ పరీక్షలలో లక్షలాది మంది ప్రిలిమ్స్ మరియు మెయిన్స్ అర్హత సాధించినప్పటికీ, ఇంటర్వ్యూ భయం, సరైన ప్రాంతీయ భాషా మార్గదర్శకత్వం లేకపోవడం మరియు మెట్రో నగరాల ఖరీదైన కోచింగ్ కారణంగా ఇబ్బంది పడుతున్నారు.',
-      mainP2: 'ఈ సమస్యను పరిష్కరించడానికే మా AI మాక్ ఇంటర్వ్యూ వేదిక రూపొందించబడింది. తెలుగు, ఇంగ్లీష్ మరియు హిందీ భాషా మద్దతుతో మీ స్వంత పరికరంలోనే వాస్తవిక బోర్డ్ ఇంటర్వ్యూ అనుభవాన్ని అందిస్తున్నాము.',
+      mainP2: 'ఈ అవకాశాల అంతరాన్ని తగ్గించడానికి MockMate AI రూపొందించబడింది. తెలుగు, ఇంగ్లీష్ మరియు హిందీ మద్దతుతో మీ వ్యక్తిగత పరికరంలోనే వాస్తవిక బోర్డ్ ఇంటర్వ్యూ అనుభవాన్ని అందిస్తుంది.',
       b1Title: 'ఆఫ్‌లైన్-ఫస్ట్ సమానత్వం',
       b1Desc: 'తక్కువ ఇంటర్నెట్ లేదా విద్యుత్ అంతరాయాలు ఉన్న గ్రామీణ మరియు పట్టణ ప్రాంత అభ్యర్థుల కోసం ప్రత్యేకంగా రూపొందించబడింది.',
       b2Title: 'ప్రాంతీయ భాషా ఆత్మవిశ్వాసం',
@@ -760,7 +760,7 @@ export const TRANSLATIONS = {
       phoneLabel: 'హెల్ప్‌లైన్:',
       locLabel: 'ప్రాంతం:',
       locVal: 'అల్లూరి సీతారామరాజు జిల్లా, ఆంధ్రప్రదేశ్, భారతదేశం',
-      copyright: '© 2026 AI మాక్ ఇంటర్వ్యూ ప్రాక్టీస్. సర్వహక్కులు ప్రత్యేకించబడ్డాయి.',
+      copyright: '© 2026 MockMate AI. సర్వహక్కులు ప్రత్యేకించబడ్డాయి.',
       tagline: 'ఎక్కడైనా ప్రాక్టీస్ చేయండి, ఎప్పుడైనా నేర్చుకోండి. ఆఫ్‌లైన్-ఫస్ట్ విద్యా సమానత్వం కోసం రూపొందించబడింది.'
     },
     authModal: {
@@ -913,7 +913,7 @@ export const TRANSLATIONS = {
 
   hi: {
     nav: {
-      brandTitle: 'AI मॉक इंटरव्यू',
+      brandTitle: 'MockMate AI',
       brandSubtitle: 'अभ्यास मंच',
       offlineTag: 'ऑफ़लाइन-प्रथम',
       home: 'होम',
@@ -1163,7 +1163,7 @@ export const TRANSLATIONS = {
       subtitle: 'भारत भर के छात्रों और उम्मीदवारों के लिए प्रतियोगी परीक्षा साक्षात्कार की तैयारी को सुलभ और सशक्त बनाना।',
       mainTitle: 'सभी पृष्ठभूमि के उम्मीदवारों का सशक्तीकरण',
       mainP1: 'लाखों समर्पित उम्मीदवार UPSC, APPSC, RRB, SSC CGL, बैंकिंग और पुलिस SI/कांस्टेबल की प्रारंभिक और मुख्य परीक्षाएं उत्तीर्ण करते हैं, लेकिन साक्षात्कार के डर, क्षेत्रीय भाषा में मार्गदर्शन की कमी और महानगरों की महंगी कोचिंग के कारण पिछड़ जाते हैं।',
-      mainP2: 'हमारा AI मॉक इंटरव्यू प्लेटफॉर्म इसी अवसर अंतर को पाटने के लिए बनाया गया है। तेलुगु, अंग्रेजी और हिंदी में पूर्ण समर्थन के साथ अपने व्यक्तिगत उपकरण पर ही वास्तविक साक्षात्कार अनुभव प्राप्त करें।',
+      mainP2: 'इस अवसर-अंतर को कम करने के लिए MockMate AI बनाया गया है। तेलुगु, अंग्रेज़ी और हिंदी समर्थन के साथ अपने निजी डिवाइस पर ही वास्तविक साक्षात्कार अभ्यास करें।',
       b1Title: 'ऑफ़लाइन-प्रथम समानता',
       b1Desc: 'कम इंटरनेट या बिजली कटौती वाले ग्रामीण और कस्बाई क्षेत्रों के उम्मीदवारों के लिए विशेष रूप से निर्मित।',
       b2Title: 'मातृभाषा में आत्मविश्वास',
@@ -1216,7 +1216,7 @@ export const TRANSLATIONS = {
       phoneLabel: 'हेल्पलाइन:',
       locLabel: 'स्थान:',
       locVal: 'अल्लूरी सीताराम राजू जिला, आंध्र प्रदेश, भारत',
-      copyright: '© 2026 AI मॉक इंटरव्यू प्रैक्टिस। सर्वाधिकार सुरक्षित।',
+      copyright: '© 2026 MockMate AI. सर्वाधिकार सुरक्षित।',
       tagline: 'कहीं भी अभ्यास करें, कभी भी सीखें। ऑफ़लाइन-प्रथम शैक्षिक समानता के लिए डिज़ाइन किया गया।'
     },
     authModal: {

@@ -1,7 +1,7 @@
 {
-  "name": "AI Mock Interview Practice",
-  "short_name": "AI Mock Interview",
-  "description": "Offline-first AI Mock Interview platform for UPSC, APPSC, RRB, SSC CGL, Banking, SI, and Constable in Telugu, English, and Hindi.",
+  "name": "MockMate AI",
+  "short_name": "MockMate AI",
+  "description": "MockMate AI is an offline-first interview practice platform for UPSC, APPSC, RRB, SSC CGL, Banking, SI, and Constable in Telugu, English, and Hindi.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -22,12 +22,6 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
-    },
-    {
-      "src": "/favicon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
     }
   ]
 }

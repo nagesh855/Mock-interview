@@ -1,7 +1,7 @@
 import { applyPracticeCompletionToProgress, PASSING_SCORE } from './practice';
 
 /**
- * IndexedDB Service for AI Mock Interview Practice
+ * IndexedDB Service for MockMate AI
  * Database Name: ai_mock_interview_db
  * Schema Version: 2
  *

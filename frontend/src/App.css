@@ -1,5 +1,5 @@
 /* ============================================================
-   AI MOCK INTERVIEW PRACTICE - PRODUCTION SAAS STYLESHEET
+   MOCKMATE AI - PRODUCTION SAAS STYLESHEET
    Offline-First Educational Preparation Platform
    Theme: Dark Navy & Blue-Violet
    ============================================================ */
@@ -30,14 +30,16 @@
 }
 
 .admin-signin-brand {
+  display: flex;
+  justify-content: center;
   margin: 32px 0 24px;
-  color: #e2e8f0;
-  font-size: 1.15rem;
-  font-weight: 800;
 }
 
-.admin-signin-brand span {
-  color: #5eead4;
+.admin-signin-brand img {
+  display: block;
+  width: min(100%, 200px);
+  height: auto;
+  border-radius: 8px;
 }
 
 .admin-signin-card h1 {
@@ -277,6 +279,14 @@
   gap: 12px;
   cursor: pointer;
   user-select: none;
+}
+
+.brand-logo-image {
+  display: block;
+  width: clamp(86px, 10vw, 124px);
+  height: auto;
+  border-radius: 8px;
+  background: #fff;
 }
 
 .logo-icon-wrap {
@@ -519,6 +529,7 @@
    ============================================================ */
 .hero-section {
   position: relative;
+  overflow-x: clip;
   padding: 48px 0 10px;
 }
 
@@ -2305,6 +2316,10 @@
   gap: 16px;
 }
 
+.footer-brand .brand-logo-image {
+  width: min(100%, 200px);
+}
+
 .footer-desc {
   font-size: 0.9rem;
   color: var(--text-secondary);
@@ -3465,15 +3480,17 @@
 }
 
 .dashboard-brand {
+  display: block;
   margin: 0 8px 36px;
-  color: var(--dash-ink);
-  font-size: 1.2rem;
-  font-weight: 850;
   text-decoration: none;
 }
 
-.dashboard-brand span {
-  color: #a78bfa;
+.dashboard-brand img {
+  display: block;
+  width: min(100%, 190px);
+  height: auto;
+  border-radius: 8px;
+  background: #fff;
 }
 
 .dashboard-side-label,

@@ -1,17 +1,17 @@
 /* ============================================================
-   AI MOCK INTERVIEW PRACTICE - SERVICE WORKER
+   MOCKMATE AI - SERVICE WORKER
    Offline-First Application Shell & Static Asset Caching
-   Version: ai-mock-interview-v1
+   Version: mockmate-ai-v2
    ============================================================ */
 
-const CACHE_NAME = 'ai-mock-interview-v1';
+const CACHE_NAME = 'mockmate-ai-v2';
 
 // Essential application shell assets to precache on install
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
-  '/favicon.svg',
+  '/mockmate-ai-logo.jpg',
   '/icon-192x192.png',
   '/icon-512x512.png',
   '/offline.html'

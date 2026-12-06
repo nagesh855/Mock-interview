@@ -1,6 +1,6 @@
-# 🎤 AI Mock Interview Practice
+# 🎤 MockMate AI
 
-> **PRACTICE ANYWHERE, LEARN ANYTIME AND FACE ANY INTERVIEW WITH STRONG CONFIDENCE**
+> **Practice Smart. Interview Confident.**
 
 An **offline-first** web application where students practice mock interviews for competitive exams
 (UPSC, APPSC, RBI, SSB, SSC CGL, SI, Constable, DSC and more) in a **game-like** way — Easy → Medium → Hard —

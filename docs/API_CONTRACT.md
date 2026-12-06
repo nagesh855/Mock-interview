@@ -34,7 +34,7 @@ When any error occurs, the API returns a structured JSON object:
 ```json
 {
   "status": "ok",
-  "app": "AI Mock Interview Practice",
+  "app": "MockMate AI",
   "environment": "development",
   "database": "healthy"
 }

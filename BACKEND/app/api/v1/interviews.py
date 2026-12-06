@@ -19,6 +19,16 @@ from app.ai.scoring import DeterministicScorer
 
 router = APIRouter()
 
+
+def _get_owned_session(session_id: int, user: User, db: Session) -> InterviewSession:
+    session = db.query(InterviewSession).filter(InterviewSession.id == session_id).first()
+    if not session:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Interview session not found.")
+    if session.user_id != user.id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This interview session belongs to another user.")
+    return session
+
+
 @router.post("/start", response_model=InterviewSessionRead, status_code=status.HTTP_201_CREATED)
 def start_interview_session(
     session_in: InterviewSessionCreate,
@@ -63,12 +73,11 @@ def submit_interview_answer(
     session_id: int,
     answer_in: InterviewAnswerCreate,
     duration_seconds: float = 30.0,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     """Submit answer, evaluate with deterministic AI scoring (60% content / 40% delivery)."""
-    session = db.query(InterviewSession).filter(InterviewSession.id == session_id).first()
-    if not session:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Interview session not found.")
+    _get_owned_session(session_id, current_user, db)
 
     question = db.query(Question).filter(Question.id == answer_in.question_id).first()
     expected = question.expected_points if question else ""
@@ -102,9 +111,7 @@ def complete_interview_session(
     db: Session = Depends(get_db)
 ):
     """Finalize session, calculate aggregate score, update level unlock, issue certificate & XP."""
-    session = db.query(InterviewSession).filter(InterviewSession.id == session_id).first()
-    if not session:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Interview session not found.")
+    session = _get_owned_session(session_id, current_user, db)
 
     answers = db.query(InterviewAnswer).filter(InterviewAnswer.session_id == session_id).all()
     if answers:
