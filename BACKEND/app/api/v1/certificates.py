@@ -20,11 +20,17 @@ def get_my_certificates(
     return db.query(Certificate).filter(Certificate.user_id == current_user.id).order_by(Certificate.issued_at.desc()).all()
 
 @router.get("/{certificate_id}", response_model=CertificateRead)
-def get_certificate_by_id(certificate_id: int, db: Session = Depends(get_db)):
-    """Retrieve certificate by ID."""
+def get_certificate_by_id(
+    certificate_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Retrieve a certificate owned by the authenticated user."""
     cert = db.query(Certificate).filter(Certificate.id == certificate_id).first()
     if not cert:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Certificate not found.")
+    if cert.user_id != current_user.id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This certificate belongs to another user.")
     return cert
 
 @router.get("/verify/{certificate_code}", response_model=CertificateRead)
@@ -36,11 +42,17 @@ def verify_certificate_code(certificate_code: str, db: Session = Depends(get_db)
     return cert
 
 @router.get("/{certificate_id}/pdf")
-def download_certificate_pdf(certificate_id: int, db: Session = Depends(get_db)):
-    """Generate and download offline-rendered PDF certificate."""
+def download_certificate_pdf(
+    certificate_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Generate and download an owned offline-rendered PDF certificate."""
     cert = db.query(Certificate).filter(Certificate.id == certificate_id).first()
     if not cert:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Certificate not found.")
+    if cert.user_id != current_user.id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This certificate belongs to another user.")
 
     student_name = cert.user.full_name if cert.user else "Candidate"
     pdf_bytes = generate_certificate_pdf(

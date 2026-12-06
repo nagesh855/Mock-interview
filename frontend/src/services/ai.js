@@ -78,12 +78,13 @@ export async function requestGeminiChat({ message, history, token }) {
   return result.reply;
 }
 
-export async function requestGeminiVoice({ audioBlob, history, language, token }) {
+export async function requestGeminiVoice({ audioBlob, history, language, durationSeconds, token }) {
   if (!token) throw new Error('Please sign in again to use the AI Interview Mentor.');
   const formData = new FormData();
   formData.append('audio', audioBlob, 'voice-message');
   formData.append('history', JSON.stringify(history));
   formData.append('language', language);
+  formData.append('duration_seconds', String(durationSeconds));
 
   const result = await postGeminiFormRequest('voice', formData, token);
   if (

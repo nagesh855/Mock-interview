@@ -153,6 +153,7 @@ async def interview_voice(
     audio: UploadFile = File(...),
     history: str = Form(default="[]", max_length=100_000),
     language: Literal["en-IN", "te-IN", "hi-IN"] = Form(default="en-IN"),
+    duration_seconds: float = Form(default=0, ge=0, le=90),
     _: User = Depends(get_current_user),
 ):
     """Transcribe a short student recording and answer it with Gemini."""
@@ -204,7 +205,8 @@ async def interview_voice(
             {
                 "text": (
                     f"This is the student's latest spoken message. The selected speech language "
-                    f"is {language}. Transcribe the speech faithfully in its original language, "
+                    f"is {language}. The browser reports that the recording is "
+                    f"{duration_seconds:.1f} seconds long. Transcribe the speech faithfully in its original language, "
                     "then respond as an interview mentor in that language unless the student "
                     "requests another language. Return both the transcript and your helpful reply."
                 )

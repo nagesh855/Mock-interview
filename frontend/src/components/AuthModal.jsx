@@ -35,8 +35,9 @@ export default function AuthModal({ initialMode = 'login', onClose, onAuthentica
       return;
     }
 
-    if (password.length < 6) {
-      setFormError(authT.errorPassLength);
+    const minPasswordLength = mode === 'register' ? 8 : 6;
+    if (password.length < minPasswordLength) {
+      setFormError(mode === 'register' ? authT.errorRegisterPassLength : authT.errorPassLength);
       return;
     }
 
@@ -158,6 +159,8 @@ export default function AuthModal({ initialMode = 'login', onClose, onAuthentica
                   placeholder="••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  minLength={mode === 'register' ? 8 : 6}
+                  maxLength={72}
                   required
                 />
               </div>

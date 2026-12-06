@@ -6,6 +6,14 @@ import { requestGeminiChat, requestGeminiVoice } from '../services/ai';
 
 const HISTORY_LIMIT = 40;
 const CONTEXT_LIMIT = 10;
+const MAX_VOICE_DURATION_SECONDS = 90;
+const MAX_VOICE_AUDIO_BYTES = 8 * 1024 * 1024;
+
+function formatDuration(seconds) {
+  const minutes = Math.floor(seconds / 60);
+  const remainingSeconds = seconds % 60;
+  return `${minutes}:${String(remainingSeconds).padStart(2, '0')}`;
+}
 
 function makeMessageId() {
   return globalThis.crypto?.randomUUID
@@ -60,6 +68,11 @@ export default function AIAssistant() {
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isListening, setIsListening] = useState(false);
+  const [isRecording, setIsRecording] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
+  const [canPauseRecording, setCanPauseRecording] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [recordingSeconds, setRecordingSeconds] = useState(0);
   const [voiceStatus, setVoiceStatus] = useState('');
   const [voiceError, setVoiceError] = useState('');
   const [error, setError] = useState('');
@@ -72,6 +85,9 @@ export default function AIAssistant() {
   const audioChunksRef = useRef([]);
   const voiceSessionRef = useRef(0);
   const voiceCancelledRef = useRef(false);
+  const voiceStartingRef = useRef(false);
+  const recordingSecondsRef = useRef(0);
+  const audioBytesRef = useRef(0);
   const speechLocale = { en: 'en-IN', te: 'te-IN', hi: 'hi-IN' }[language] || 'en-IN';
 
   const persistHistory = (nextMessages) => {
@@ -83,9 +99,32 @@ export default function AIAssistant() {
     }
   };
 
+  const updateRecordingSeconds = (seconds) => {
+    const safeSeconds = Math.min(MAX_VOICE_DURATION_SECONDS, Math.max(0, seconds));
+    recordingSecondsRef.current = safeSeconds;
+    setRecordingSeconds(safeSeconds);
+  };
+
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [messages, isLoading]);
+
+  useEffect(() => {
+    if (!isRecording || isPaused) return undefined;
+
+    const timerId = window.setInterval(() => {
+      const elapsed = Math.min(MAX_VOICE_DURATION_SECONDS, recordingSecondsRef.current + 1);
+      recordingSecondsRef.current = elapsed;
+      setRecordingSeconds(elapsed);
+      if (elapsed >= MAX_VOICE_DURATION_SECONDS) {
+        setVoiceStatus(mentorT.voiceDurationLimit);
+        const recorder = recorderRef.current;
+        if (recorder?.state === 'recording') recorder.stop();
+      }
+    }, 1000);
+
+    return () => window.clearInterval(timerId);
+  }, [isPaused, isRecording, mentorT.voiceDurationLimit]);
 
   useEffect(() => () => {
     voiceCancelledRef.current = true;
@@ -113,15 +152,21 @@ export default function AIAssistant() {
       return;
     }
 
+    setIsSpeaking(false);
     window.speechSynthesis.cancel();
     const utterance = new window.SpeechSynthesisUtterance(text);
     utterance.lang = speechLocale;
     utterance.onstart = () => {
+      setIsSpeaking(true);
       setVoiceError('');
       setVoiceStatus(mentorT.speaking);
     };
-    utterance.onend = () => setVoiceStatus(mentorT.voiceFinished);
+    utterance.onend = () => {
+      setIsSpeaking(false);
+      setVoiceStatus(mentorT.voiceFinished);
+    };
     utterance.onerror = (event) => {
+      setIsSpeaking(false);
       if (event.error !== 'canceled' && event.error !== 'interrupted') {
         setVoiceStatus('');
         setVoiceError(mentorT.voiceOutputError);
@@ -161,7 +206,7 @@ export default function AIAssistant() {
     }
   };
 
-  const requestVoiceReply = async (audioBlob, history, visibleMessages) => {
+  const requestVoiceReply = async (audioBlob, history, visibleMessages, durationSeconds) => {
     setIsLoading(true);
     setError('');
     setVoiceError('');
@@ -170,6 +215,7 @@ export default function AIAssistant() {
         audioBlob,
         history,
         language: speechLocale,
+        durationSeconds,
         token: user?.token
       });
       const nextMessages = [
@@ -189,7 +235,13 @@ export default function AIAssistant() {
         setRetryRequest(null);
       } else {
         setError(requestError.message || mentorT.genericError);
-        setRetryRequest({ type: 'voice', audioBlob, history, visibleMessages });
+        setRetryRequest({
+          type: 'voice',
+          audioBlob,
+          history,
+          visibleMessages,
+          durationSeconds,
+        });
       }
     } finally {
       setIsLoading(false);
@@ -221,12 +273,17 @@ export default function AIAssistant() {
       setVoiceError(mentorT.voiceUnsupported);
       return;
     }
-    if (recorderRef.current || isLoading || retryRequest) return;
+    if (voiceStartingRef.current || recorderRef.current || isLoading || retryRequest) return;
 
+    voiceStartingRef.current = true;
     setError('');
     setVoiceError('');
     setVoiceStatus('');
     setInput('');
+    updateRecordingSeconds(0);
+    audioBytesRef.current = 0;
+    setIsRecording(false);
+    setIsPaused(false);
     setIsListening(true);
     setVoiceStatus(mentorT.voicePermissionRequest);
     const sessionId = ++voiceSessionRef.current;
@@ -256,7 +313,18 @@ export default function AIAssistant() {
       recorderRef.current = recorder;
       audioChunksRef.current = [];
       recorder.ondataavailable = (event) => {
-        if (event.data?.size) audioChunksRef.current.push(event.data);
+        if (!event.data?.size || voiceCancelledRef.current) return;
+        audioChunksRef.current.push(event.data);
+        audioBytesRef.current += event.data.size;
+        if (audioBytesRef.current > MAX_VOICE_AUDIO_BYTES) {
+          voiceCancelledRef.current = true;
+          setIsListening(false);
+          setIsRecording(false);
+          setIsPaused(false);
+          setVoiceStatus('');
+          setVoiceError(mentorT.voiceTooLarge);
+          if (recorder.state === 'recording' || recorder.state === 'paused') recorder.stop();
+        }
       };
       recorder.onerror = () => {
         voiceCancelledRef.current = true;
@@ -264,16 +332,23 @@ export default function AIAssistant() {
         mediaStreamRef.current = null;
         recorderRef.current = null;
         setIsListening(false);
+        setIsRecording(false);
+        setIsPaused(false);
+        setCanPauseRecording(false);
         setVoiceStatus('');
         setVoiceError(mentorT.voiceInputError);
       };
       recorder.onstop = () => {
         const chunks = audioChunksRef.current;
         audioChunksRef.current = [];
+        audioBytesRef.current = 0;
         recorderRef.current = null;
         stopMediaTracks(stream);
         mediaStreamRef.current = null;
         setIsListening(false);
+        setIsRecording(false);
+        setIsPaused(false);
+        setCanPauseRecording(false);
         if (sessionId !== voiceSessionRef.current || voiceCancelledRef.current) return;
 
         const audioBlob = new Blob(chunks, {
@@ -286,9 +361,18 @@ export default function AIAssistant() {
         }
 
         setVoiceStatus(mentorT.voiceProcessing);
-        void requestVoiceReply(audioBlob, getConversationContext(messages), messages);
+        void requestVoiceReply(
+          audioBlob,
+          getConversationContext(messages),
+          messages,
+          recordingSecondsRef.current
+        );
       };
       recorder.start(250);
+      setIsRecording(true);
+      setCanPauseRecording(
+        typeof recorder.pause === 'function' && typeof recorder.resume === 'function'
+      );
       setVoiceStatus(mentorT.voiceListening);
     } catch (captureError) {
       if (sessionId !== voiceSessionRef.current) return;
@@ -296,12 +380,37 @@ export default function AIAssistant() {
       mediaStreamRef.current = null;
       recorderRef.current = null;
       setIsListening(false);
+      setIsRecording(false);
+      setIsPaused(false);
+      setCanPauseRecording(false);
       setVoiceStatus('');
       setVoiceError(
         ['NotAllowedError', 'PermissionDeniedError'].includes(captureError.name)
           ? mentorT.voicePermissionDenied
-          : mentorT.voiceInputError
+          : ['NotFoundError', 'DevicesNotFoundError'].includes(captureError.name)
+            ? mentorT.voiceMicrophoneNotFound
+            : mentorT.voiceInputError
       );
+    } finally {
+      voiceStartingRef.current = false;
+    }
+  };
+
+  const toggleVoicePause = () => {
+    const recorder = recorderRef.current;
+    if (!recorder || !canPauseRecording) return;
+    try {
+      if (recorder.state === 'recording') {
+        recorder.pause();
+        setIsPaused(true);
+        setVoiceStatus(mentorT.voicePaused);
+      } else if (recorder.state === 'paused') {
+        recorder.resume();
+        setIsPaused(false);
+        setVoiceStatus(mentorT.voiceListening);
+      }
+    } catch {
+      setVoiceError(mentorT.voiceInputError);
     }
   };
 
@@ -311,11 +420,13 @@ export default function AIAssistant() {
       voiceCancelledRef.current = true;
       voiceSessionRef.current += 1;
       setIsListening(false);
+      setIsRecording(false);
+      setIsPaused(false);
       setVoiceStatus('');
       return;
     }
     setVoiceStatus(mentorT.voiceProcessing);
-    if (recorder.state === 'recording') recorder.stop();
+    if (recorder.state === 'recording' || recorder.state === 'paused') recorder.stop();
   };
 
   const handleVoiceButton = () => {
@@ -326,6 +437,12 @@ export default function AIAssistant() {
     }
   };
 
+  const stopSpeaking = () => {
+    window.speechSynthesis.cancel();
+    setIsSpeaking(false);
+    setVoiceStatus(mentorT.voicePlaybackStopped);
+  };
+
   const handleSubmit = (event) => {
     event.preventDefault();
     sendMessage(input.trim());
@@ -334,7 +451,10 @@ export default function AIAssistant() {
   const handleReset = () => {
     if (isLoading || isListening || !window.confirm(mentorT.resetConfirm)) return;
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    setIsSpeaking(false);
     setIsListening(false);
+    setIsRecording(false);
+    setIsPaused(false);
     setVoiceStatus('');
     setVoiceError('');
     try {
@@ -460,7 +580,8 @@ export default function AIAssistant() {
                         void requestVoiceReply(
                           retryRequest.audioBlob,
                           retryRequest.history,
-                          retryRequest.visibleMessages
+                          retryRequest.visibleMessages,
+                          retryRequest.durationSeconds
                         );
                       } else {
                         void requestReply(
@@ -477,7 +598,34 @@ export default function AIAssistant() {
                 )}
               </div>
             )}
-            {voiceStatus && <p className="ai-chat-voice-status" role="status">{voiceStatus}</p>}
+            {voiceStatus && (
+              <div className="ai-chat-voice-status-row">
+                <p className="ai-chat-voice-status" role="status">{voiceStatus}</p>
+                {isRecording && (
+                  <span className="ai-chat-recording-duration" role="timer">
+                    {mentorT.recordingTime.replace('{duration}', formatDuration(recordingSeconds))}
+                  </span>
+                )}
+                {isRecording && canPauseRecording && (
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline ai-chat-voice-control"
+                    onClick={toggleVoicePause}
+                  >
+                    {isPaused ? mentorT.resumeVoice : mentorT.pauseVoice}
+                  </button>
+                )}
+                {isSpeaking && (
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline ai-chat-voice-control"
+                    onClick={stopSpeaking}
+                  >
+                    {mentorT.stopSpeaking}
+                  </button>
+                )}
+              </div>
+            )}
             {voiceError && <p className="ai-chat-voice-error" role="alert">{voiceError}</p>}
             {historyError && <p className="ai-chat-storage-note" role="status">{historyError}</p>}
 

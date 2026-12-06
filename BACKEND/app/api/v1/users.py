@@ -14,8 +14,21 @@ from app.schemas.user import UserRead, UserUpdate, UserProgressRead, UserProfile
 router = APIRouter()
 
 ALLOWED_AVATAR_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
-ALLOWED_MIME_TYPES = {"image/jpeg", "image/png", "image/webp"}
+ALLOWED_MIME_TYPES = {
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
+    ".webp": "image/webp",
+}
 MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024  # 5 MB
+AVATAR_SIGNATURES = {
+    ".jpg": lambda content: content.startswith(b"\xff\xd8\xff"),
+    ".jpeg": lambda content: content.startswith(b"\xff\xd8\xff"),
+    ".png": lambda content: content.startswith(b"\x89PNG\r\n\x1a\n"),
+    ".webp": lambda content: (
+        len(content) >= 12 and content[:4] == b"RIFF" and content[8:12] == b"WEBP"
+    ),
+}
 
 @router.get("/me", response_model=UserProfileResponse)
 def get_user_profile(
@@ -106,18 +119,27 @@ async def upload_avatar(
         )
 
     # 2. Validate MIME type
-    if file.content_type not in ALLOWED_MIME_TYPES:
+    if file.content_type != ALLOWED_MIME_TYPES[ext]:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Invalid image type '{file.content_type}'. Must be JPEG, PNG, or WebP."
         )
 
     # 3. Read content and validate size
-    content = await file.read()
+    try:
+        content = await file.read(MAX_FILE_SIZE_BYTES + 1)
+    finally:
+        await file.close()
+
     if len(content) > MAX_FILE_SIZE_BYTES:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"File exceeds maximum allowed size of 5 MB."
+        )
+    if not AVATAR_SIGNATURES[ext](content):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Uploaded file content does not match a supported image format."
         )
 
     # 4. Save to uploads/avatars/

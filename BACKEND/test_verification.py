@@ -8,11 +8,12 @@ from sqlalchemy.pool import StaticPool
 from app.core.database import Base, get_db
 from app.core.security import get_password_hash
 from app.main import app
+from app.models.sync import SyncLog
 from app.models.user import User
 
 
 @pytest.fixture
-def client():
+def isolated_api():
     test_engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
@@ -38,7 +39,7 @@ def client():
         db.commit()
 
     try:
-        yield TestClient(app)
+        yield TestClient(app), test_session
     finally:
         app.dependency_overrides.clear()
         app.dependency_overrides.update(previous_overrides)
@@ -54,7 +55,8 @@ def _login(client, email, password):
     return {"Authorization": f"Bearer {response.json()['access_token']}"}
 
 
-def test_everything(client):
+def test_everything(isolated_api):
+    client, test_session = isolated_api
     health = client.get("/api/v1/health")
     assert health.status_code == 200
     assert health.json()["status"] == "ok"
@@ -74,6 +76,7 @@ def test_everything(client):
         },
     )
     assert registration.status_code == 201
+    student_id = registration.json()["id"]
     student_headers = _login(client, "student@example.com", "SecurePassword123!")
 
     other_registration = client.post(
@@ -129,6 +132,29 @@ def test_everything(client):
             "the constitution with integrity."
         ),
     }
+    other_category = client.post(
+        "/api/v1/categories/",
+        json={"name": "Other Practice", "slug": "other-practice"},
+        headers=admin_headers,
+    )
+    assert other_category.status_code == 201
+    unrelated_question = client.post(
+        "/api/v1/questions/",
+        json={
+            "category_id": other_category.json()["id"],
+            "level": "easy",
+            "text": "An unrelated question",
+            "expected_points": "unrelated",
+            "order_num": 1,
+        },
+        headers=admin_headers,
+    )
+    assert unrelated_question.status_code == 201
+    assert client.post(
+        answer_url,
+        json={**answer_payload, "question_id": unrelated_question.json()["id"]},
+        headers=student_headers,
+    ).status_code == 404
     assert client.post(answer_url, json=answer_payload).status_code == 401
     assert client.post(
         answer_url,
@@ -147,6 +173,11 @@ def test_everything(client):
     )
     assert answer_response.status_code == 200
     assert answer_response.json()["score"] is not None
+    assert client.post(
+        answer_url,
+        json=answer_payload,
+        headers=student_headers,
+    ).status_code == 409
 
     completion_response = client.post(
         f"/api/v1/interviews/{session_id}/complete",
@@ -154,3 +185,52 @@ def test_everything(client):
     )
     assert completion_response.status_code == 200
     assert completion_response.json()["status"] == "completed"
+
+    certificates = client.get("/api/v1/certificates/my", headers=student_headers)
+    assert certificates.status_code == 200
+    assert len(certificates.json()) == 1
+    certificate_id = certificates.json()[0]["id"]
+    assert client.get(f"/api/v1/certificates/{certificate_id}").status_code == 401
+    assert client.get(
+        f"/api/v1/certificates/{certificate_id}",
+        headers=other_headers,
+    ).status_code == 403
+    assert client.get(
+        f"/api/v1/certificates/{certificate_id}",
+        headers=student_headers,
+    ).status_code == 200
+    assert client.get(
+        f"/api/v1/certificates/{certificate_id}/pdf",
+        headers=student_headers,
+    ).content.startswith(b"%PDF-")
+
+    first_xp = client.get("/api/v1/users/me", headers=student_headers).json()["user"]["xp"]
+    repeated_completion = client.post(
+        f"/api/v1/interviews/{session_id}/complete",
+        headers=student_headers,
+    )
+    assert repeated_completion.status_code == 200
+    assert client.get("/api/v1/users/me", headers=student_headers).json()["user"]["xp"] == first_xp
+    assert len(client.get("/api/v1/certificates/my", headers=student_headers).json()) == 1
+    assert client.post(
+        answer_url,
+        json=answer_payload,
+        headers=student_headers,
+    ).status_code == 409
+
+    assert client.post("/api/v1/sync/push", json={"items": []}).status_code == 401
+    sync_payload = {
+        "items": [{
+            "client_sync_id": "verified-student-sync-id",
+            "entity_type": "offline_interview_attempt",
+            "payload": {"score": 88},
+        }]
+    }
+    assert client.post(
+        "/api/v1/sync/push",
+        json=sync_payload,
+        headers=student_headers,
+    ).json()["synced_count"] == 1
+    with test_session() as db:
+        sync_log = db.query(SyncLog).filter_by(client_sync_id="verified-student-sync-id").one()
+        assert sync_log.user_id == student_id

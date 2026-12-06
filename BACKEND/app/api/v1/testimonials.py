@@ -3,6 +3,7 @@ from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from app.core.database import get_db
+from app.core.rate_limiter import rate_limit_public_submission
 from app.api.deps import get_current_admin
 from app.models.user import User
 from app.models.content import Testimonial
@@ -21,7 +22,12 @@ def get_approved_testimonials(limit: int = 20, db: Session = Depends(get_db)):
         .all()
     )
 
-@router.post("/", response_model=TestimonialRead, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/",
+    response_model=TestimonialRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(rate_limit_public_submission)],
+)
 def submit_testimonial(testimonial_in: TestimonialCreate, db: Session = Depends(get_db)):
     """Public submission of student review/testimonial (pending admin approval)."""
     testimonial = Testimonial(**testimonial_in.model_dump(), is_approved=False)

@@ -121,6 +121,7 @@ test('Gemini voice sends audio and chat context as authenticated multipart data'
       audioBlob,
       history: [{ role: 'user', content: 'I am learning React.' }],
       language: 'en-IN',
+      durationSeconds: 7,
       token: 'student-access-token'
     });
 
@@ -136,6 +137,7 @@ test('Gemini voice sends audio and chat context as authenticated multipart data'
       { role: 'user', content: 'I am learning React.' }
     ]));
     assert.equal(request.options.body.get('language'), 'en-IN');
+    assert.equal(request.options.body.get('duration_seconds'), '7');
   } finally {
     globalThis.fetch = originalFetch;
   }

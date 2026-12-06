@@ -43,3 +43,12 @@ def rate_limit_ai(request: Request):
     """Limit billable AI requests per client IP."""
     client_ip = request.client.host if request.client else "127.0.0.1"
     rate_limiter.check(key=f"ai:{client_ip}", max_requests=10, window_seconds=60)
+
+def rate_limit_public_submission(request: Request):
+    """Limit public contact and testimonial submissions per client IP."""
+    client_ip = request.client.host if request.client else "127.0.0.1"
+    rate_limiter.check(
+        key=f"public:{request.url.path}:{client_ip}",
+        max_requests=5,
+        window_seconds=60,
+    )

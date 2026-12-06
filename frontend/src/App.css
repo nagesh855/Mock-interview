@@ -4470,9 +4470,17 @@
   color: #fecaca;
 }
 
+.ai-chat-voice-status-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0 18px 10px;
+}
+
 .ai-chat-voice-status,
 .ai-chat-voice-error {
-  margin: 0 18px 10px;
+  margin: 0;
   font-size: 0.84rem;
   line-height: 1.45;
 }
@@ -4483,6 +4491,18 @@
 
 .ai-chat-voice-error {
   color: #fecaca;
+}
+
+.ai-chat-recording-duration {
+  color: #cbd5e1;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ai-chat-voice-control {
+  min-width: 0 !important;
+  padding: 6px 10px;
+  font-size: 0.78rem;
 }
 
 .ai-chat-error {

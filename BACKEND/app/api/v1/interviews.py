@@ -2,10 +2,11 @@
 import uuid
 from datetime import datetime, timezone
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.api.deps import get_current_user
+from app.models.category import Category
 from app.models.user import User, UserProgress
 from app.models.interview import InterviewSession, InterviewAnswer, Certificate
 from app.models.question import Question
@@ -36,6 +37,16 @@ def start_interview_session(
     db: Session = Depends(get_db)
 ):
     """Initialize a new interview session for user."""
+    category = db.query(Category).filter(
+        Category.id == session_in.category_id,
+        Category.is_active == True,
+    ).first()
+    if not category:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Interview category not found.",
+        )
+
     # Check level unlock requirement
     progress = db.query(UserProgress).filter(
         UserProgress.user_id == current_user.id,
@@ -72,19 +83,41 @@ def start_interview_session(
 def submit_interview_answer(
     session_id: int,
     answer_in: InterviewAnswerCreate,
-    duration_seconds: float = 30.0,
+    duration_seconds: float = Query(default=30.0, ge=0, le=600),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     """Submit answer, evaluate with deterministic AI scoring (60% content / 40% delivery)."""
-    _get_owned_session(session_id, current_user, db)
+    session = _get_owned_session(session_id, current_user, db)
+    if session.status != "in_progress":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Answers can only be submitted to an in-progress interview.",
+        )
 
-    question = db.query(Question).filter(Question.id == answer_in.question_id).first()
-    expected = question.expected_points if question else ""
+    question = db.query(Question).filter(
+        Question.id == answer_in.question_id,
+        Question.category_id == session.category_id,
+        Question.level == session.level,
+    ).first()
+    if not question:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Question not found for this interview.",
+        )
+    existing_answer = db.query(InterviewAnswer).filter(
+        InterviewAnswer.session_id == session_id,
+        InterviewAnswer.question_id == question.id,
+    ).first()
+    if existing_answer:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This question has already been answered in this interview.",
+        )
 
     eval_result = DeterministicScorer.evaluate_response(
         user_answer=answer_in.user_answer,
-        expected_points=expected,
+        expected_points=question.expected_points,
         duration_seconds=duration_seconds
     )
 
@@ -112,6 +145,8 @@ def complete_interview_session(
 ):
     """Finalize session, calculate aggregate score, update level unlock, issue certificate & XP."""
     session = _get_owned_session(session_id, current_user, db)
+    if session.status == "completed":
+        return session
 
     answers = db.query(InterviewAnswer).filter(InterviewAnswer.session_id == session_id).all()
     if answers:

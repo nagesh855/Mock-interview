@@ -1,4 +1,5 @@
 """FastAPI application entry point."""
+import logging
 import os
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, status
@@ -11,6 +12,8 @@ from app.core.config import settings
 from app.core.database import engine, Base
 from app.api.v1 import api_router
 from app.api import signaling
+
+logger = logging.getLogger(__name__)
 
 # Import all models so metadata knows about them before create_all
 import app.models  # noqa: F401
@@ -37,7 +40,7 @@ app = FastAPI(
 # Configure Cross-Origin Resource Sharing (CORS)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.CORS_ORIGINS if isinstance(settings.CORS_ORIGINS, list) else ["*"],
+    allow_origins=settings.CORS_ORIGINS if isinstance(settings.CORS_ORIGINS, list) else [],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -65,9 +68,18 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
 
 @app.exception_handler(Exception)
 async def generic_exception_handler(request: Request, exc: Exception):
+    logger.error(
+        "Unhandled %s while processing %s %s",
+        type(exc).__name__,
+        request.method,
+        request.url.path,
+    )
     return JSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        content={"detail": "Internal server error occurred.", "message": str(exc)}
+        content={
+            "detail": "Internal server error occurred.",
+            "message": "An unexpected error occurred.",
+        }
     )
 
 # Static file serving for local profile uploads

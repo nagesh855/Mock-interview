@@ -48,6 +48,7 @@ The frontend provides a separate administrator sign-in page at `/admin/login`. I
 
 #### `POST /api/v1/auth/register`
 - **Auth:** None (Public, Rate Limited)
+- New passwords must contain at least 8 characters and at most 72 UTF-8 bytes.
 - **Request Body:**
 ```json
 {
@@ -128,7 +129,7 @@ The student dashboard links to `/ai-assistant`. The page requires an authenticat
 #### `POST /api/v1/ai/voice`
 - **Auth:** Bearer Token (active user)
 - **Rate limit:** Shared with chat and answer feedback
-- **Content-Type:** `multipart/form-data`; `audio` is a supported audio recording up to 8 MB, `history` is an optional JSON array with the same limits as chat history, and `language` is `en-IN`, `te-IN`, or `hi-IN`.
+- **Content-Type:** `multipart/form-data`; `audio` is a supported recording up to 8 MB, `duration_seconds` is the browser-reported duration up to 90 seconds, `history` is an optional JSON array with the same limits as chat history, and `language` is `en-IN`, `te-IN`, or `hi-IN`.
 - **Response `200 OK`:** `{ "transcript": "recognized words", "reply": "mentor response", "model": "gemini-3.5-flash-lite" }`
 - The recording is sent only to the backend and analyzed by Gemini; the browser reads the returned reply aloud when speech synthesis is available.
 - **Errors:** `401` missing/invalid login; `413` recording exceeds 8 MB; `415` unsupported audio format; `422` invalid history, empty recording, or no clear speech; `429` rate limit; Gemini upstream errors as documented for chat.
@@ -257,8 +258,9 @@ The student dashboard links to `/ai-assistant`. The page requires an authenticat
 *Note: Requesting `medium` or `hard` before unlocking will return `403 Forbidden`.*
 
 #### `POST /api/v1/interviews/{session_id}/answer`
-- **Auth:** None / Bearer Token
-- **Query Params:** `duration_seconds` (float, default 30.0 for speaking pace WPM)
+- **Auth:** Bearer Token (session owner)
+- **Query Params:** `duration_seconds` (float from 0 to 600, default 30.0 for speaking pace WPM)
+- The question must belong to the session's category and level, can only be answered once per session, and the session must be in progress. Answers are limited to 6000 characters.
 - **Request Body:**
 ```json
 {
@@ -288,6 +290,7 @@ The student dashboard links to `/ai-assistant`. The page requires an authenticat
   - Automatically unlocks next level (`medium` or `hard`).
   - Awards **+100 XP** and increases user streak.
   - Automatically issues Certificate.
+- Repeating completion is idempotent and does not award XP or issue another certificate.
 
 #### `GET /api/v1/interviews/history`
 - **Auth:** Bearer Token
@@ -301,8 +304,11 @@ The student dashboard links to `/ai-assistant`. The page requires an authenticat
 - **Auth:** Bearer Token
 - **Response `200 OK`:** List of user certificates.
 
+#### `GET /api/v1/certificates/{id}`
+- **Auth:** Bearer Token (certificate owner)
+
 #### `GET /api/v1/certificates/{id}/pdf`
-- **Auth:** None (Public download)
+- **Auth:** Bearer Token (certificate owner)
 - **Response:** Raw binary PDF (`Content-Type: application/pdf`) suitable for inline display `<iframe src="...">` or download `<a download>`.
 
 #### `GET /api/v1/certificates/verify/{certificate_code}`
@@ -325,8 +331,8 @@ The student dashboard links to `/ai-assistant`. The page requires an authenticat
 
 - `GET /api/v1/faqs/` — List active FAQs.
 - `GET /api/v1/testimonials/` — List approved testimonials.
-- `POST /api/v1/testimonials/` — Submit a testimonial review.
-- `POST /api/v1/contact/` — Submit contact enquiry message.
+- `POST /api/v1/testimonials/` — Submit a testimonial review (5 requests per client IP per minute).
+- `POST /api/v1/contact/` — Submit contact enquiry message (5 requests per client IP per minute).
 - `GET /api/v1/admin/stats` — Admin dashboard summary (requires admin Bearer token).
 
 #### Admin Control Panel (all endpoints require an admin Bearer token)
@@ -438,7 +444,7 @@ The browser's offline interview question bank is seeded locally in IndexedDB. Ad
 ### 10. Offline IndexedDB Sync
 
 #### `POST /api/v1/sync/push`
-- **Auth:** Bearer Token
+- **Auth:** Bearer Token (the authenticated account owns every synced item; clients cannot choose a user ID)
 - **Request Body:**
 ```json
 {
@@ -463,7 +469,8 @@ The browser's offline interview question bank is seeded locally in IndexedDB. Ad
 
 ### WebSocket Connection
 - **URL:** `ws://<backend-host>:8000/ws/signaling/{room_id}`
-- **Room ID:** Any string (e.g., `room-42` or `room-ap-group1`).
+- **Room ID:** Currently any string (e.g., `room-42` or `room-ap-group1`).
+- **Security limitation:** This signaling endpoint currently has no authentication or room invitation/ownership checks. Do not expose it to untrusted networks in production; room names are not access controls.
 
 ### Signaling Message Types (JSON)
 

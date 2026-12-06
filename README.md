@@ -39,7 +39,7 @@ and earn certificates. Core practice works offline; optional Gemini feedback req
 | Database | SQLite (local, offline) |
 | AI service | Offline question engine and deterministic scoring; optional Gemini interview chat and answer feedback |
 | Video call | WebRTC (peer-to-peer) + FastAPI WebSocket signaling |
-| Images | Cloudinary (online, optional) with local-folder fallback (offline) |
+| Images | Local avatar storage |
 | Auth | JWT, roles: `student`, `admin` |
 
 Architecture:
@@ -100,9 +100,35 @@ To enable the AI Interview Mentor, put your Google Gemini API key in
 `GEMINI_MODEL` defaults to `gemini-3.5-flash-lite`. Students sign in, open their
 dashboard, then select **AI Assistant**. The authenticated chat endpoint is
 `POST /api/v1/ai/chat`; interview-answer feedback is available at
-`POST /api/v1/ai/feedback`. Conversation history is kept in the user's browser.
+`POST /api/v1/ai/feedback`; voice chat uses `POST /api/v1/ai/voice`.
+Conversation history is kept in the user's browser.
 Messages and interview answers are sent to Google only when an AI request is
 submitted. Offline practice still works without a key.
+
+For production, set a unique `SECRET_KEY` of at least 32 characters and list
+only the deployed frontend's HTTPS origin(s) in `CORS_ORIGINS`. The backend
+rejects wildcard production origins and missing or weak production signing keys.
+When running locally without a strong key, the backend generates a temporary
+development key; restarting it invalidates existing local sign-in tokens.
+
+The application currently uses SQLite via `DATABASE_URL`; `MONGO_URI` is not
+read by this backend. Avatar uploads are stored under the backend's local
+`uploads/avatars` folder; `CLOUDINARY_URL` is not currently integrated and has
+no effect. Do not put either setting in production expecting it to change the
+storage provider.
+
+## ⚠️ Deployment limitations
+
+- The in-memory rate limiter is per process and is not shared across multiple
+  workers or server instances.
+- WebRTC signaling currently accepts unauthenticated connections to arbitrary
+  room names. Treat it as a local/demo feature only until authenticated room
+  invitations are implemented.
+- Logout removes tokens from browser storage but does not revoke an already
+  issued JWT; tokens remain valid until their 24-hour expiry.
+- No production deployment manifest or infrastructure configuration is
+  included. Configure HTTPS, explicit frontend CORS origins, database backups,
+  and persistent upload storage in the chosen hosting platform.
 
 ### Offline demo in class
 Run the backend on one laptop connected to the class Wi-Fi/hotspot (no internet needed), start the frontend with
@@ -138,7 +164,7 @@ Full beginner guide (Telugu): [`docs/GITHUB_GUIDE_TELUGU.md`](docs/GITHUB_GUIDE_
 ## 🔒 Privacy & Offline Principles
 - Practice scoring is deterministic and explainable (weights documented in `docs/scoring.md`)
 - Practice data stays in local storage; Gemini receives a question and answer only when feedback is explicitly requested
-- Cloudinary is optional and only used when online
+- Avatar uploads are stored locally; Cloudinary is not currently integrated
 - "Delete my data" option planned for settings
 
 ## 📚 Docs

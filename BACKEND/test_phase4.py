@@ -25,11 +25,11 @@ def test_phase4_features():
 
         # 2. Test PDF Certificate Download
         db = SessionLocal()
-        cert = db.query(Certificate).first()
+        cert = db.query(Certificate).filter(Certificate.user_id == user_data["id"]).first()
         db.close()
 
         if cert:
-            pdf_res = client.get(f"/api/v1/certificates/{cert.id}/pdf")
+            pdf_res = client.get(f"/api/v1/certificates/{cert.id}/pdf", headers=headers)
             assert pdf_res.status_code == 200
             assert "application/pdf" in pdf_res.headers["content-type"]
             # Verify magic bytes of PDF
@@ -62,6 +62,14 @@ def test_phase4_features():
         assert static_res.content == tiny_png
         print("    -> Static file served correctly from /uploads.", flush=True)
 
+        invalid_content_res = client.post(
+            "/api/v1/users/me/avatar",
+            files={"file": ("profile_pic.png", io.BytesIO(b"not an image"), "image/png")},
+            headers=headers
+        )
+        assert invalid_content_res.status_code == 400
+        assert "does not match" in invalid_content_res.json()["detail"]
+
         # 5. Test Avatar Upload Validation (Invalid Extension)
         bad_ext_res = client.post(
             "/api/v1/users/me/avatar",
@@ -72,14 +80,14 @@ def test_phase4_features():
         assert "Unsupported file extension" in bad_ext_res.json()["detail"]
         print("    -> Invalid file extension correctly rejected with 400.", flush=True)
 
-        # 6. Test Password Length Validation (< 6 chars)
+        # 6. Test Password Length Validation (< 8 chars)
         short_pw_res = client.post(
             "/api/v1/auth/register",
             json={"email": "shortpw@example.com", "password": "123", "full_name": "Short PW"}
         )
-        assert short_pw_res.status_code == 400
-        assert "Password must be at least 6 characters" in short_pw_res.json()["detail"]
-        print("    -> Short password correctly rejected with 400.", flush=True)
+        assert short_pw_res.status_code == 422
+        assert any("at least 8 characters" in item["msg"] for item in short_pw_res.json()["detail"])
+        print("    -> Short password correctly rejected with 422.", flush=True)
 
 if __name__ == "__main__":
     test_phase4_features()

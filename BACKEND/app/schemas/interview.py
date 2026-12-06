@@ -1,11 +1,19 @@
 """Interview and Certificate schemas."""
 from datetime import datetime
-from typing import Optional, List
-from pydantic import BaseModel, ConfigDict
+from typing import Optional, List, Literal
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 class InterviewAnswerCreate(BaseModel):
-    question_id: int
-    user_answer: str
+    question_id: int = Field(gt=0)
+    user_answer: str = Field(min_length=1, max_length=6000)
+
+    @field_validator("user_answer")
+    @classmethod
+    def reject_blank_answer(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Answer cannot be blank.")
+        return value
 
 class InterviewAnswerRead(BaseModel):
     id: int
@@ -23,9 +31,14 @@ class InterviewAnswerRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 class InterviewSessionCreate(BaseModel):
-    category_id: int
-    level: str = "easy"
+    category_id: int = Field(gt=0)
+    level: Literal["easy", "medium", "hard"] = "easy"
     interview_type: str = "ai_bot"
+
+    @field_validator("level", mode="before")
+    @classmethod
+    def normalize_level(cls, value: object) -> object:
+        return value.strip().lower() if isinstance(value, str) else value
 
 class InterviewSessionRead(BaseModel):
     id: int

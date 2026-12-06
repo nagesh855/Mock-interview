@@ -235,6 +235,7 @@ def test_voice_transcribes_and_answers_through_gemini(monkeypatch):
                 {"role": "assistant", "content": "What would you like to practice?"},
             ]),
             "language": "te-IN",
+            "duration_seconds": "12",
         },
         headers={"Authorization": "Bearer student-token"},
     )
@@ -295,12 +296,18 @@ def test_voice_rejects_unsupported_large_and_invalid_requests(monkeypatch):
     invalid_history = client.post(
         "/api/v1/ai/voice",
         files={"audio": ("question.webm", b"sample audio", "audio/webm")},
-        data={"history": "not-json"},
+        data={"history": "not-json", "duration_seconds": "12"},
+    )
+    overlong_duration = client.post(
+        "/api/v1/ai/voice",
+        files={"audio": ("question.webm", b"sample audio", "audio/webm")},
+        data={"duration_seconds": "91"},
     )
 
     assert unsupported.status_code == 415
     assert oversized.status_code == 413
     assert invalid_history.status_code == 422
+    assert overlong_duration.status_code == 422
 
 
 def test_gemini_rate_limits_are_reported(monkeypatch):
