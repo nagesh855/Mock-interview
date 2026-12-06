@@ -26,7 +26,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
-    description="Offline-first AI Mock Interview Practice Backend API with WebRTC Signaling",
+    description="MockMate AI backend API with offline-first interview practice and WebRTC signaling",
     version="1.0.0",
     openapi_url=f"{settings.API_V1_STR}/openapi.json",
     docs_url="/docs",

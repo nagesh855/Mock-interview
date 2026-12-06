@@ -41,7 +41,9 @@ export default function AdminSignIn() {
     <main className="admin-signin-page">
       <section className="admin-signin-card" aria-labelledby="admin-signin-title">
         <Link className="admin-signin-home" to="/">← Back to the main site</Link>
-        <div className="admin-signin-brand" aria-hidden="true">MI<span>·</span>Admin</div>
+        <div className="admin-signin-brand">
+          <img src="/mockmate-ai-logo.jpg" alt="MockMate AI" />
+        </div>
         <p className="dashboard-eyebrow">Restricted workspace</p>
         <h1 id="admin-signin-title">Administrator sign in</h1>
         <p className="admin-signin-description">

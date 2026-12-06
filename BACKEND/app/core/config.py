@@ -5,7 +5,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 import json
 
 class Settings(BaseSettings):
-    PROJECT_NAME: str = "AI Mock Interview Practice"
+    PROJECT_NAME: str = "MockMate AI"
     API_V1_STR: str = "/api/v1"
     SECRET_KEY: str = "temporary-secret-key-change-in-production-mock-interview-secret"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440

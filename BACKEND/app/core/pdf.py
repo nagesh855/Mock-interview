@@ -106,7 +106,7 @@ def generate_certificate_pdf(
     pdf.set_y(174)
     pdf.set_font("Helvetica", "I", 9)
     pdf.set_x(25)
-    pdf.cell(70, 5, "AI Mock Interview Evaluation System", align="C")
+    pdf.cell(70, 5, "MockMate AI", align="C")
 
     pdf.set_x(200)
     pdf.cell(70, 5, "Official Verification Seal", align="C")

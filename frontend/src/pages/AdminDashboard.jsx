@@ -213,7 +213,9 @@ export default function AdminDashboard() {
   return (
     <main className="dashboard-page admin-dashboard">
       <aside className="dashboard-sidebar admin-sidebar" aria-label="Admin dashboard navigation">
-        <Link className="dashboard-brand" to="/">MI<span>·</span>Admin</Link>
+        <Link className="dashboard-brand" to="/" aria-label="MockMate AI home">
+          <img src="/mockmate-ai-logo.jpg" alt="" />
+        </Link>
         <span className="dashboard-side-label">{adminT.eyebrow}</span>
         {TABS.map(([id, label]) => (
           <button

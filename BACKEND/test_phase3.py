@@ -150,7 +150,7 @@ def test_full_phase3_suite():
         print("    -> Certificate public verification verified.", flush=True)
 
         # Check Interview History
-        hist_res = client.get("/api/v1/interviews/history", headers=student_headers)
+        hist_res = client.get("/api/v1/interviews/history", headers=fresh_headers)
         assert hist_res.status_code == 200
         assert len(hist_res.json()) >= 1
         print(f"    -> Interview history retrieved: {len(hist_res.json())} sessions.", flush=True)

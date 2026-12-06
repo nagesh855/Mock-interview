@@ -24,6 +24,7 @@ BACKEND/uploads/
 *.jpg
 *.jpeg
 *.webp
+!frontend/public/mockmate-ai-logo.jpg
 
 # Logs
 *.log

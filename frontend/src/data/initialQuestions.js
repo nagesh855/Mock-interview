@@ -1,7 +1,7 @@
 import { CATEGORIES_DATA } from './interviewData.js';
 
 /**
- * Initial Starter Offline Question Dataset for AI Mock Interview Practice
+ * Initial Starter Offline Question Dataset for MockMate AI
  * Covers 8 competitive exam categories:
  * upsc, appsc, rrb, ssc-cgl, banking, si, constable, other-exams
  * Across difficulties (easy, medium, hard) and languages (en, te, hi).

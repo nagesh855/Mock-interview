@@ -138,7 +138,9 @@ export default function AIAssistant() {
   return (
     <main className="dashboard-page ai-assistant-page">
       <aside className="dashboard-sidebar" aria-label={mentorT.navigation}>
-        <Link className="dashboard-brand" to="/">MI<span>·</span>Prep</Link>
+        <Link className="dashboard-brand" to="/" aria-label="MockMate AI home">
+          <img src="/mockmate-ai-logo.jpg" alt="" />
+        </Link>
         <span className="dashboard-side-label">{mentorT.navigation}</span>
         <NavLink className="dashboard-side-link" to="/dashboard">
           ◈ {mentorT.dashboard}

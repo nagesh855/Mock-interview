@@ -1,107 +1,156 @@
-"""Verification script using FastAPI TestClient."""
+"""Isolated API integration tests for health, auth, and interview scoring."""
+import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from app.core.database import Base, get_db
+from app.core.security import get_password_hash
 from app.main import app
-from app.core.database import engine, Base
+from app.models.user import User
 
-def test_everything():
-    print("[1] Creating database tables...", flush=True)
-    Base.metadata.create_all(bind=engine)
-    print("    -> Database tables created successfully.", flush=True)
 
-    client = TestClient(app)
+@pytest.fixture
+def client():
+    test_engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(bind=test_engine)
+    test_session = sessionmaker(autocommit=False, autoflush=False, bind=test_engine)
 
-    print("[2] Testing GET /api/v1/health...", flush=True)
-    res = client.get("/api/v1/health")
-    print(f"    -> Response Code: {res.status_code}", flush=True)
-    print(f"    -> Response JSON: {res.json()}", flush=True)
-    assert res.status_code == 200
-    assert res.json()["status"] == "ok"
-    assert res.json()["database"] == "healthy"
+    def override_get_db():
+        with test_session() as db:
+            yield db
 
-    print("[3] Testing Root Endpoint GET /...", flush=True)
-    res = client.get("/")
-    print(f"    -> Root Code: {res.status_code}, Body: {res.json()}", flush=True)
-    assert res.status_code == 200
+    previous_overrides = app.dependency_overrides.copy()
+    app.dependency_overrides[get_db] = override_get_db
 
-    print("[4] Testing Register Endpoint POST /api/v1/auth/register...", flush=True)
-    res = client.post(
+    with test_session() as db:
+        db.add(User(
+            email="admin@example.com",
+            hashed_password=get_password_hash("SecureAdminPassword123!"),
+            full_name="Test Administrator",
+            role="admin",
+        ))
+        db.commit()
+
+    try:
+        yield TestClient(app)
+    finally:
+        app.dependency_overrides.clear()
+        app.dependency_overrides.update(previous_overrides)
+        test_engine.dispose()
+
+
+def _login(client, email, password):
+    response = client.post(
+        "/api/v1/auth/login",
+        json={"email": email, "password": password},
+    )
+    assert response.status_code == 200
+    return {"Authorization": f"Bearer {response.json()['access_token']}"}
+
+
+def test_everything(client):
+    health = client.get("/api/v1/health")
+    assert health.status_code == 200
+    assert health.json()["status"] == "ok"
+    assert health.json()["app"] == "MockMate AI"
+    assert health.json()["database"] == "healthy"
+    assert client.get("/").status_code == 200
+
+    admin_headers = _login(client, "admin@example.com", "SecureAdminPassword123!")
+
+    registration = client.post(
         "/api/v1/auth/register",
         json={
             "email": "student@example.com",
             "password": "SecurePassword123!",
             "full_name": "Test Student",
-            "role": "student"
-        }
+            "role": "student",
+        },
     )
-    print(f"    -> Register Code: {res.status_code}", flush=True)
-    # Can be 201 or 400 if already registered from earlier test
-    assert res.status_code in [201, 400]
+    assert registration.status_code == 201
+    student_headers = _login(client, "student@example.com", "SecurePassword123!")
 
-    print("[5] Testing Login Endpoint POST /api/v1/auth/login...", flush=True)
-    res = client.post(
-        "/api/v1/auth/login",
+    other_registration = client.post(
+        "/api/v1/auth/register",
         json={
-            "email": "student@example.com",
-            "password": "SecurePassword123!"
-        }
+            "email": "other-student@example.com",
+            "password": "SecurePassword123!",
+            "full_name": "Other Student",
+        },
     )
-    print(f"    -> Login Code: {res.status_code}", flush=True)
-    assert res.status_code == 200
-    token = res.json()["access_token"]
-    assert token
+    assert other_registration.status_code == 201
+    other_headers = _login(client, "other-student@example.com", "SecurePassword123!")
 
-    print("[6] Testing Category Creation POST /api/v1/categories/...", flush=True)
-    res = client.post(
+    category_response = client.post(
         "/api/v1/categories/",
-        json={"name": "UPSC Civil Services", "slug": "upsc", "description": "Union Public Service Commission"}
+        json={
+            "name": "UPSC Civil Services",
+            "slug": "upsc",
+            "description": "Union Public Service Commission",
+        },
+        headers=admin_headers,
     )
-    print(f"    -> Category Code: {res.status_code}", flush=True)
-    assert res.status_code in [201, 400]
+    assert category_response.status_code == 201
+    category_id = category_response.json()["id"]
 
-    print("[7] Testing Question Creation & Deterministic AI Scoring...", flush=True)
-    q_res = client.post(
+    question_response = client.post(
         "/api/v1/questions/",
         json={
-            "category_id": 1,
+            "category_id": category_id,
             "level": "easy",
             "text": "What is the primary objective of public service?",
             "expected_points": "integrity, public welfare, dedication, constitution",
-            "order_num": 1
-        }
+            "order_num": 1,
+        },
+        headers=admin_headers,
     )
-    print(f"    -> Question Code: {q_res.status_code}", flush=True)
-    assert q_res.status_code == 201
-    q_id = q_res.json()["id"]
+    assert question_response.status_code == 201
+    question_id = question_response.json()["id"]
 
-    # Start an interview session
-    start_res = client.post(
+    session_response = client.post(
         "/api/v1/interviews/start",
-        json={"category_id": 1, "level": "easy", "interview_type": "ai_bot"}
+        json={"category_id": category_id, "level": "easy", "interview_type": "ai_bot"},
+        headers=student_headers,
     )
-    print(f"    -> Start Interview Code: {start_res.status_code}", flush=True)
-    assert start_res.status_code == 201
-    sess_id = start_res.json()["id"]
+    assert session_response.status_code == 201
+    session_id = session_response.json()["id"]
 
-    # Submit an answer with some filler words and matching points
-    ans_res = client.post(
-        f"/api/v1/interviews/{sess_id}/answer",
-        json={
-            "question_id": q_id,
-            "user_answer": "Um, the primary objective is public welfare and dedication to uphold the constitution with utmost integrity, you know."
-        }
+    answer_url = f"/api/v1/interviews/{session_id}/answer"
+    answer_payload = {
+        "question_id": question_id,
+        "user_answer": (
+            "The primary objective is public welfare and dedication to uphold "
+            "the constitution with integrity."
+        ),
+    }
+    assert client.post(answer_url, json=answer_payload).status_code == 401
+    assert client.post(
+        answer_url,
+        json=answer_payload,
+        headers=other_headers,
+    ).status_code == 403
+    assert client.post(
+        f"/api/v1/interviews/{session_id}/complete",
+        headers=other_headers,
+    ).status_code == 403
+
+    answer_response = client.post(
+        answer_url,
+        json=answer_payload,
+        headers=student_headers,
     )
-    print(f"    -> Submit Answer Code: {ans_res.status_code}", flush=True)
-    print(f"    -> Scoring Result: score={ans_res.json().get('score')}, content={ans_res.json().get('content_score')}, delivery={ans_res.json().get('delivery_score')}", flush=True)
-    assert ans_res.status_code == 200
+    assert answer_response.status_code == 200
+    assert answer_response.json()["score"] is not None
 
-    # Complete interview
-    comp_res = client.post(f"/api/v1/interviews/{sess_id}/complete")
-    print(f"    -> Complete Interview Code: {comp_res.status_code}", flush=True)
-    assert comp_res.status_code == 200
-
-    print("\n==========================================")
-    print(" ALL BACKEND & AI TESTS PASSED 100%! ")
-    print("==========================================")
-
-if __name__ == "__main__":
-    test_everything()
+    completion_response = client.post(
+        f"/api/v1/interviews/{session_id}/complete",
+        headers=student_headers,
+    )
+    assert completion_response.status_code == 200
+    assert completion_response.json()["status"] == "completed"

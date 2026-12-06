@@ -39,6 +39,7 @@ export default function Navbar({
         {/* Brand Logo & Name */}
         <div
           className="brand-logo"
+          aria-label="MockMate AI home"
           onClick={() => handleNavClick('home')}
           role="button"
           tabIndex={0}
@@ -49,16 +50,7 @@ export default function Navbar({
             }
           }}
         >
-          <div className="logo-icon-wrap">
-            <span className="logo-icon-main">⚡</span>
-          </div>
-          <div className="brand-text-wrap">
-            <div className="brand-title-row">
-              <span className="brand-title">{navT.brandTitle}</span>
-              <span className="brand-badge-offline">{navT.offlineTag}</span>
-            </div>
-            <span className="brand-subtitle">{navT.brandSubtitle}</span>
-          </div>
+          <img className="brand-logo-image" src="/mockmate-ai-logo.jpg" alt="MockMate AI" />
         </div>
 
         {/* Desktop Navigation Links */}

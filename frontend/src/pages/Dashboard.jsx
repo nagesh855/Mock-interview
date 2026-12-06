@@ -59,7 +59,9 @@ export default function Dashboard() {
   return (
     <main className="dashboard-page aspirant-dashboard">
       <aside className="dashboard-sidebar" aria-label="Aspirant dashboard navigation">
-        <Link className="dashboard-brand" to="/">MI<span>·</span>Prep</Link>
+        <Link className="dashboard-brand" to="/" aria-label="MockMate AI home">
+          <img src="/mockmate-ai-logo.jpg" alt="" />
+        </Link>
         <span className="dashboard-side-label">{dashboardT.eyebrow}</span>
         <a className="dashboard-side-link active" href="#aspirant-overview">◈ {dashboardT.title}</a>
         <a className="dashboard-side-link" href="#aspirant-history">◷ {dashboardT.recent}</a>
