@@ -1,13 +1,22 @@
 """Tests for optional Gemini interview feedback."""
+import base64
+import json
 from types import SimpleNamespace
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.ai import gemini
 from app.api.deps import get_current_user
 from app.api.v1 import ai_assistant
 from app.core.config import settings
+from app.core.rate_limiter import rate_limiter
 from app.main import app
+
+
+@pytest.fixture(autouse=True)
+def clear_rate_limit_state():
+    rate_limiter.requests.clear()
 
 
 def _feedback_payload():
@@ -188,6 +197,110 @@ def test_chat_returns_gemini_reply_with_bounded_context(monkeypatch):
         {"role": "user", "parts": [{"text": "Explain closures with a JavaScript example."}]},
     ]
     assert "Telugu" in captured["system_instruction"]
+
+
+def test_voice_requires_authentication():
+    response = TestClient(app).post(
+        "/api/v1/ai/voice",
+        files={"audio": ("question.webm", b"sample audio", "audio/webm")},
+    )
+
+    assert response.status_code == 401
+
+
+def test_voice_transcribes_and_answers_through_gemini(monkeypatch):
+    monkeypatch.setattr(settings, "GEMINI_MODEL", "gemini-test")
+    monkeypatch.setitem(
+        app.dependency_overrides,
+        get_current_user,
+        lambda: SimpleNamespace(id=1, role="student"),
+    )
+    audio_data = b"sample voice recording"
+    captured = {}
+
+    async def fake_generate_gemini_text(**kwargs):
+        captured.update(kwargs)
+        return json.dumps({
+            "transcript": "React useEffect అంటే ఏమిటి?",
+            "reply": "useEffect అనేది React hook.",
+        })
+
+    monkeypatch.setattr(ai_assistant, "generate_gemini_text", fake_generate_gemini_text)
+    response = TestClient(app).post(
+        "/api/v1/ai/voice",
+        files={"audio": ("question.webm", audio_data, "audio/webm;codecs=opus")},
+        data={
+            "history": json.dumps([
+                {"role": "user", "content": "I am learning React."},
+                {"role": "assistant", "content": "What would you like to practice?"},
+            ]),
+            "language": "te-IN",
+        },
+        headers={"Authorization": "Bearer student-token"},
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "transcript": "React useEffect అంటే ఏమిటి?",
+        "reply": "useEffect అనేది React hook.",
+        "model": "gemini-test",
+    }
+    audio_part = captured["contents"][-1]["parts"][0]["inline_data"]
+    assert audio_part["mime_type"] == "audio/webm"
+    assert base64.b64decode(audio_part["data"]) == audio_data
+    assert captured["contents"][0]["role"] == "user"
+    assert captured["contents"][1]["role"] == "model"
+    assert captured["response_schema"] == ai_assistant.VOICE_RESPONSE_SCHEMA
+    assert "te-IN" in captured["contents"][-1]["parts"][1]["text"]
+
+
+def test_voice_reports_missing_key_to_authenticated_students(monkeypatch):
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "")
+    monkeypatch.setitem(
+        app.dependency_overrides,
+        get_current_user,
+        lambda: SimpleNamespace(id=1, role="student"),
+    )
+    response = TestClient(app).post(
+        "/api/v1/ai/voice",
+        files={"audio": ("question.wav", b"sample audio", "audio/wav")},
+        headers={"Authorization": "Bearer student-token"},
+    )
+
+    assert response.status_code == 503
+    assert "GEMINI_API_KEY" in response.json()["detail"]
+
+
+def test_voice_rejects_unsupported_large_and_invalid_requests(monkeypatch):
+    monkeypatch.setitem(
+        app.dependency_overrides,
+        get_current_user,
+        lambda: SimpleNamespace(id=1, role="student"),
+    )
+    client = TestClient(app)
+    unsupported = client.post(
+        "/api/v1/ai/voice",
+        files={"audio": ("question.txt", b"not audio", "text/plain")},
+    )
+    oversized = client.post(
+        "/api/v1/ai/voice",
+        files={
+            "audio": (
+                "question.webm",
+                b"x" * (ai_assistant.MAX_VOICE_AUDIO_BYTES + 1),
+                "audio/webm",
+            )
+        },
+    )
+    invalid_history = client.post(
+        "/api/v1/ai/voice",
+        files={"audio": ("question.webm", b"sample audio", "audio/webm")},
+        data={"history": "not-json"},
+    )
+
+    assert unsupported.status_code == 415
+    assert oversized.status_code == 413
+    assert invalid_history.status_code == 422
 
 
 def test_gemini_rate_limits_are_reported(monkeypatch):

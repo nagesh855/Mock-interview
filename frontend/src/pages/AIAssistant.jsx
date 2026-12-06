@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/useLanguage';
-import { requestGeminiChat } from '../services/ai';
+import { requestGeminiChat, requestGeminiVoice } from '../services/ai';
 
 const HISTORY_LIMIT = 40;
 const CONTEXT_LIMIT = 10;
@@ -47,19 +47,32 @@ function getConversationContext(messages) {
   return context;
 }
 
+function stopMediaTracks(stream) {
+  stream?.getTracks().forEach((track) => track.stop());
+}
+
 export default function AIAssistant() {
   const { user } = useAuth();
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const mentorT = t.aiAssistant;
   const storageKey = `mock-interview-ai-chat-${user?.id || 'student'}`;
   const [messages, setMessages] = useState(() => readHistory(storageKey));
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const [voiceStatus, setVoiceStatus] = useState('');
+  const [voiceError, setVoiceError] = useState('');
   const [error, setError] = useState('');
   const [retryRequest, setRetryRequest] = useState(null);
   const [historyError, setHistoryError] = useState('');
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
+  const recorderRef = useRef(null);
+  const mediaStreamRef = useRef(null);
+  const audioChunksRef = useRef([]);
+  const voiceSessionRef = useRef(0);
+  const voiceCancelledRef = useRef(false);
+  const speechLocale = { en: 'en-IN', te: 'te-IN', hi: 'hi-IN' }[language] || 'en-IN';
 
   const persistHistory = (nextMessages) => {
     try {
@@ -74,7 +87,55 @@ export default function AIAssistant() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [messages, isLoading]);
 
-  const requestReply = async (message, history, visibleMessages) => {
+  useEffect(() => () => {
+    voiceCancelledRef.current = true;
+    voiceSessionRef.current += 1;
+    const recorder = recorderRef.current;
+    if (recorder) {
+      recorder.ondataavailable = null;
+      recorder.onstop = null;
+      recorder.onerror = null;
+      if (recorder.state !== 'inactive') recorder.stop();
+      recorderRef.current = null;
+    }
+    stopMediaTracks(mediaStreamRef.current);
+    mediaStreamRef.current = null;
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  }, []);
+
+  const speakAssistantText = (text) => {
+    if (
+      typeof window === 'undefined' ||
+      !('speechSynthesis' in window) ||
+      typeof window.SpeechSynthesisUtterance !== 'function'
+    ) {
+      setVoiceError(mentorT.voiceOutputUnsupported);
+      return;
+    }
+
+    window.speechSynthesis.cancel();
+    const utterance = new window.SpeechSynthesisUtterance(text);
+    utterance.lang = speechLocale;
+    utterance.onstart = () => {
+      setVoiceError('');
+      setVoiceStatus(mentorT.speaking);
+    };
+    utterance.onend = () => setVoiceStatus(mentorT.voiceFinished);
+    utterance.onerror = (event) => {
+      if (event.error !== 'canceled' && event.error !== 'interrupted') {
+        setVoiceStatus('');
+        setVoiceError(mentorT.voiceOutputError);
+      }
+    };
+
+    const matchingVoice = window.speechSynthesis
+      .getVoices()
+      .find((voice) => voice.lang.toLowerCase().startsWith(speechLocale.toLowerCase()));
+    if (matchingVoice) utterance.voice = matchingVoice;
+    window.speechSynthesis.speak(utterance);
+  };
+
+  const requestReply = async (message, history, visibleMessages, speakReply = false) => {
     setIsLoading(true);
     setError('');
     try {
@@ -90,17 +151,52 @@ export default function AIAssistant() {
       setMessages(nextMessages);
       persistHistory(nextMessages);
       setRetryRequest(null);
+      if (speakReply) speakAssistantText(reply);
     } catch (requestError) {
       setError(requestError.message || mentorT.genericError);
-      setRetryRequest({ message, history, visibleMessages });
+      setVoiceStatus('');
+      setRetryRequest({ type: 'chat', message, history, visibleMessages, speakReply });
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleSubmit = (event) => {
-    event.preventDefault();
-    const message = input.trim();
+  const requestVoiceReply = async (audioBlob, history, visibleMessages) => {
+    setIsLoading(true);
+    setError('');
+    setVoiceError('');
+    try {
+      const { transcript, reply } = await requestGeminiVoice({
+        audioBlob,
+        history,
+        language: speechLocale,
+        token: user?.token
+      });
+      const nextMessages = [
+        ...visibleMessages,
+        { id: makeMessageId(), role: 'user', content: transcript },
+        { id: makeMessageId(), role: 'assistant', content: reply }
+      ].slice(-HISTORY_LIMIT);
+      setMessages(nextMessages);
+      persistHistory(nextMessages);
+      setRetryRequest(null);
+      speakAssistantText(reply);
+    } catch (requestError) {
+      setVoiceStatus('');
+      if (requestError.status === 422) {
+        setError('');
+        setVoiceError(requestError.message || mentorT.voiceNoSpeech);
+        setRetryRequest(null);
+      } else {
+        setError(requestError.message || mentorT.genericError);
+        setRetryRequest({ type: 'voice', audioBlob, history, visibleMessages });
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const sendMessage = (message, speakReply = false) => {
     if (!message || isLoading || retryRequest) return;
 
     const history = getConversationContext(messages);
@@ -111,11 +207,136 @@ export default function AIAssistant() {
     setMessages(nextMessages);
     persistHistory(nextMessages);
     setInput('');
-    void requestReply(message, history, nextMessages);
+    setError('');
+    setVoiceError('');
+    void requestReply(message, history, nextMessages, speakReply);
+  };
+
+  const startVoiceInput = async () => {
+    if (
+      typeof navigator === 'undefined' ||
+      !navigator.mediaDevices?.getUserMedia ||
+      typeof window.MediaRecorder !== 'function'
+    ) {
+      setVoiceError(mentorT.voiceUnsupported);
+      return;
+    }
+    if (recorderRef.current || isLoading || retryRequest) return;
+
+    setError('');
+    setVoiceError('');
+    setVoiceStatus('');
+    setInput('');
+    setIsListening(true);
+    setVoiceStatus(mentorT.voicePermissionRequest);
+    const sessionId = ++voiceSessionRef.current;
+    voiceCancelledRef.current = false;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+      });
+      if (sessionId !== voiceSessionRef.current || voiceCancelledRef.current) {
+        stopMediaTracks(stream);
+        return;
+      }
+
+      mediaStreamRef.current = stream;
+      const MediaRecorder = window.MediaRecorder;
+      const supportedType = [
+        'audio/webm;codecs=opus',
+        'audio/webm',
+        'audio/ogg;codecs=opus',
+        'audio/ogg',
+        'audio/mp4'
+      ].find((type) => MediaRecorder.isTypeSupported?.(type));
+      const recorder = new MediaRecorder(
+        stream,
+        supportedType ? { mimeType: supportedType } : undefined
+      );
+      recorderRef.current = recorder;
+      audioChunksRef.current = [];
+      recorder.ondataavailable = (event) => {
+        if (event.data?.size) audioChunksRef.current.push(event.data);
+      };
+      recorder.onerror = () => {
+        voiceCancelledRef.current = true;
+        stopMediaTracks(stream);
+        mediaStreamRef.current = null;
+        recorderRef.current = null;
+        setIsListening(false);
+        setVoiceStatus('');
+        setVoiceError(mentorT.voiceInputError);
+      };
+      recorder.onstop = () => {
+        const chunks = audioChunksRef.current;
+        audioChunksRef.current = [];
+        recorderRef.current = null;
+        stopMediaTracks(stream);
+        mediaStreamRef.current = null;
+        setIsListening(false);
+        if (sessionId !== voiceSessionRef.current || voiceCancelledRef.current) return;
+
+        const audioBlob = new Blob(chunks, {
+          type: recorder.mimeType || chunks[0]?.type || 'audio/webm'
+        });
+        if (!audioBlob.size) {
+          setVoiceStatus('');
+          setVoiceError(mentorT.voiceNoSpeech);
+          return;
+        }
+
+        setVoiceStatus(mentorT.voiceProcessing);
+        void requestVoiceReply(audioBlob, getConversationContext(messages), messages);
+      };
+      recorder.start(250);
+      setVoiceStatus(mentorT.voiceListening);
+    } catch (captureError) {
+      if (sessionId !== voiceSessionRef.current) return;
+      stopMediaTracks(mediaStreamRef.current);
+      mediaStreamRef.current = null;
+      recorderRef.current = null;
+      setIsListening(false);
+      setVoiceStatus('');
+      setVoiceError(
+        ['NotAllowedError', 'PermissionDeniedError'].includes(captureError.name)
+          ? mentorT.voicePermissionDenied
+          : mentorT.voiceInputError
+      );
+    }
+  };
+
+  const stopVoiceInput = () => {
+    const recorder = recorderRef.current;
+    if (!recorder) {
+      voiceCancelledRef.current = true;
+      voiceSessionRef.current += 1;
+      setIsListening(false);
+      setVoiceStatus('');
+      return;
+    }
+    setVoiceStatus(mentorT.voiceProcessing);
+    if (recorder.state === 'recording') recorder.stop();
+  };
+
+  const handleVoiceButton = () => {
+    if (isListening) {
+      stopVoiceInput();
+    } else {
+      startVoiceInput();
+    }
+  };
+
+  const handleSubmit = (event) => {
+    event.preventDefault();
+    sendMessage(input.trim());
   };
 
   const handleReset = () => {
-    if (isLoading || !window.confirm(mentorT.resetConfirm)) return;
+    if (isLoading || isListening || !window.confirm(mentorT.resetConfirm)) return;
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    setIsListening(false);
+    setVoiceStatus('');
+    setVoiceError('');
     try {
       localStorage.removeItem(storageKey);
       setHistoryError('');
@@ -162,7 +383,7 @@ export default function AIAssistant() {
             type="button"
             className="btn btn-outline"
             onClick={handleReset}
-            disabled={isLoading || messages.length === 0}
+            disabled={isLoading || isListening || messages.length === 0}
           >
             {mentorT.reset}
           </button>
@@ -201,6 +422,15 @@ export default function AIAssistant() {
                   <div className="ai-chat-message-body">
                     <strong>{message.role === 'user' ? mentorT.you : mentorT.mentor}</strong>
                     <p>{message.content}</p>
+                    {message.role === 'assistant' && (
+                      <button
+                        type="button"
+                        className="ai-chat-speak-button"
+                        onClick={() => speakAssistantText(message.content)}
+                      >
+                        {mentorT.speakReply}
+                      </button>
+                    )}
                   </div>
                 </article>
               ))}
@@ -225,17 +455,30 @@ export default function AIAssistant() {
                     type="button"
                     className="btn btn-sm btn-outline"
                     disabled={isLoading}
-                    onClick={() => void requestReply(
-                      retryRequest.message,
-                      retryRequest.history,
-                      retryRequest.visibleMessages
-                    )}
+                    onClick={() => {
+                      if (retryRequest.type === 'voice') {
+                        void requestVoiceReply(
+                          retryRequest.audioBlob,
+                          retryRequest.history,
+                          retryRequest.visibleMessages
+                        );
+                      } else {
+                        void requestReply(
+                          retryRequest.message,
+                          retryRequest.history,
+                          retryRequest.visibleMessages,
+                          retryRequest.speakReply
+                        );
+                      }
+                    }}
                   >
                     {mentorT.retry}
                   </button>
                 )}
               </div>
             )}
+            {voiceStatus && <p className="ai-chat-voice-status" role="status">{voiceStatus}</p>}
+            {voiceError && <p className="ai-chat-voice-error" role="alert">{voiceError}</p>}
             {historyError && <p className="ai-chat-storage-note" role="status">{historyError}</p>}
 
             <form className="ai-chat-composer" onSubmit={handleSubmit}>
@@ -249,16 +492,29 @@ export default function AIAssistant() {
                 placeholder={mentorT.placeholder}
                 onChange={(event) => setInput(event.target.value)}
                 onKeyDown={handleInputKeyDown}
-                disabled={isLoading || Boolean(retryRequest)}
+                disabled={isLoading || isListening || Boolean(retryRequest)}
               />
               <div className="ai-chat-composer-footer">
                 <span>{mentorT.privacyNote}</span>
                 <div>
                   <span className="ai-chat-char-count">{input.length}/4000</span>
                   <button
+                    type="button"
+                    className={`btn btn-outline ai-chat-voice-button${isListening ? ' is-listening' : ''}`}
+                    onClick={handleVoiceButton}
+                    disabled={isLoading || Boolean(retryRequest)}
+                    aria-label={isListening ? mentorT.stopVoice : mentorT.voiceButton}
+                    aria-pressed={isListening}
+                  >
+                    <span aria-hidden="true">{isListening ? '⏹' : '🎙'}</span>
+                    <span className="ai-chat-voice-label">
+                      {isListening ? mentorT.stopVoice : mentorT.voiceButton}
+                    </span>
+                  </button>
+                  <button
                     type="submit"
                     className="btn btn-primary"
-                    disabled={isLoading || Boolean(retryRequest) || !input.trim()}
+                    disabled={isLoading || isListening || Boolean(retryRequest) || !input.trim()}
                   >
                     {isLoading ? mentorT.sending : mentorT.send}
                   </button>

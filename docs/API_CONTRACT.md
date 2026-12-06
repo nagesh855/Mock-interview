@@ -125,6 +125,14 @@ The student dashboard links to `/ai-assistant`. The page requires an authenticat
 ```
 - **Errors:** `401` missing/invalid login; `422` invalid or oversized request; `429` rate limit; `503` missing API key or Gemini unavailable; `502` upstream rejection; `504` timeout.
 
+#### `POST /api/v1/ai/voice`
+- **Auth:** Bearer Token (active user)
+- **Rate limit:** Shared with chat and answer feedback
+- **Content-Type:** `multipart/form-data`; `audio` is a supported audio recording up to 8 MB, `history` is an optional JSON array with the same limits as chat history, and `language` is `en-IN`, `te-IN`, or `hi-IN`.
+- **Response `200 OK`:** `{ "transcript": "recognized words", "reply": "mentor response", "model": "gemini-3.5-flash-lite" }`
+- The recording is sent only to the backend and analyzed by Gemini; the browser reads the returned reply aloud when speech synthesis is available.
+- **Errors:** `401` missing/invalid login; `413` recording exceeds 8 MB; `415` unsupported audio format; `422` invalid history, empty recording, or no clear speech; `429` rate limit; Gemini upstream errors as documented for chat.
+
 #### `POST /api/v1/ai/feedback`
 - **Auth:** None (public interview sessions remain usable); rate limited
 - **Request:** Interview question, answer, category, difficulty, and language (`en`, `te`, or `hi`).

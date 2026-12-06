@@ -14,6 +14,7 @@ async def generate_gemini_text(
     contents: list[dict[str, Any]],
     temperature: float,
     max_output_tokens: int,
+    response_schema: dict[str, Any] | None = None,
 ) -> str:
     if not settings.GEMINI_API_KEY.strip():
         raise HTTPException(
@@ -26,13 +27,18 @@ async def generate_gemini_text(
         "https://generativelanguage.googleapis.com/v1beta/"
         f"models/{model}:generateContent"
     )
+    generation_config: dict[str, Any] = {
+        "temperature": temperature,
+        "maxOutputTokens": max_output_tokens,
+    }
+    if response_schema is not None:
+        generation_config["responseMimeType"] = "application/json"
+        generation_config["responseSchema"] = response_schema
+
     body = {
         "systemInstruction": {"parts": [{"text": system_instruction}]},
         "contents": contents,
-        "generationConfig": {
-            "temperature": temperature,
-            "maxOutputTokens": max_output_tokens,
-        },
+        "generationConfig": generation_config,
     }
 
     try:

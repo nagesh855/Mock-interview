@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { requestGeminiChat, requestGeminiFeedback } from '../src/services/ai.js';
+import {
+  requestGeminiChat,
+  requestGeminiFeedback,
+  requestGeminiVoice
+} from '../src/services/ai.js';
 
 test('Gemini feedback uses the backend proxy and returns its feedback', async () => {
   const originalFetch = globalThis.fetch;
@@ -95,4 +99,44 @@ test('Gemini chat refuses to send without an authentication token', async () => 
     requestGeminiChat({ message: 'Hello', history: [], token: '' }),
     /Please sign in again/
   );
+});
+
+test('Gemini voice sends audio and chat context as authenticated multipart data', async () => {
+  const originalFetch = globalThis.fetch;
+  let request;
+  globalThis.fetch = async (url, options) => {
+    request = { url, options };
+    return {
+      ok: true,
+      json: async () => ({
+        transcript: 'Explain React effects.',
+        reply: 'Effects synchronize a component with external systems.'
+      })
+    };
+  };
+
+  try {
+    const audioBlob = new Blob(['test audio'], { type: 'audio/webm' });
+    const result = await requestGeminiVoice({
+      audioBlob,
+      history: [{ role: 'user', content: 'I am learning React.' }],
+      language: 'en-IN',
+      token: 'student-access-token'
+    });
+
+    assert.deepEqual(result, {
+      transcript: 'Explain React effects.',
+      reply: 'Effects synchronize a component with external systems.'
+    });
+    assert.equal(request.url, '/api/v1/ai/voice');
+    assert.equal(request.options.headers.Authorization, 'Bearer student-access-token');
+    assert.ok(request.options.body instanceof FormData);
+    assert.equal(request.options.body.get('audio').type, 'audio/webm');
+    assert.equal(request.options.body.get('history'), JSON.stringify([
+      { role: 'user', content: 'I am learning React.' }
+    ]));
+    assert.equal(request.options.body.get('language'), 'en-IN');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
