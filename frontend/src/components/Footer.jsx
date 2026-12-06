@@ -1,8 +1,8 @@
 import { useLanguage } from '../context/useLanguage';
 import { CONTACT_INFO } from '../data/interviewData';
 
-export default function Footer({ isOnline, onNavigate }) {
-  const { language, setLanguage, languages, t } = useLanguage();
+export default function Footer({ isOnline, onNavigate, onSelectCategory }) {
+  const { language, setLanguage, languages, categories, t } = useLanguage();
   const ftrT = t.footer;
   const navT = t.nav;
 
@@ -88,12 +88,20 @@ export default function Footer({ isOnline, onNavigate }) {
           <div className="footer-col">
             <h4>{ftrT.examsCol}</h4>
             <ul>
-              <li>UPSC Civil Services</li>
-              <li>APPSC Group 1 & 2</li>
-              <li>RRB NTPC & Technical</li>
-              <li>SSC CGL Central Posts</li>
-              <li>Banking (IBPS / SBI)</li>
-              <li>Police SI & Constable</li>
+              {categories.map((category) => (
+                <li key={category.id}>
+                  <button
+                    type="button"
+                    className="footer-link-btn"
+                    onClick={() => {
+                      onSelectCategory(category.id);
+                      onNavigate('categories');
+                    }}
+                  >
+                    {category.name}
+                  </button>
+                </li>
+              ))}
             </ul>
           </div>
 

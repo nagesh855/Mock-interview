@@ -1,8 +1,34 @@
+import { useMemo, useState } from 'react';
 import { useLanguage } from '../context/useLanguage';
+import { QUESTION_BANK } from '../data/initialQuestions';
+import { evaluatePracticeAnswers, PASSING_SCORE } from '../services/practice';
 
-export default function Features() {
-  const { features, t } = useLanguage();
+export default function Features({ onStartClick }) {
+  const { language, features, t } = useLanguage();
   const featT = t.featuresSection;
+  const [expandedFeature, setExpandedFeature] = useState(null);
+  const [previewAnswer, setPreviewAnswer] = useState('');
+  const previewQuestion = useMemo(
+    () => QUESTION_BANK.find(
+      (question) =>
+        question.category === 'upsc' &&
+        question.language === language &&
+        question.difficulty === 'easy'
+    ) || QUESTION_BANK[0],
+    [language]
+  );
+  const previewEvaluation = evaluatePracticeAnswers(
+    [previewQuestion],
+    { [previewQuestion.id]: previewAnswer }
+  );
+  const featureStatuses = {
+    offline: featT.readyBadge,
+    questions: featT.readyBadge,
+    evaluation: featT.localBadge,
+    tracking: featT.localBadge,
+    feedback: featT.localBadge,
+    multilingual: featT.readyBadge
+  };
 
   return (
     <section className="features-section" id="features">
@@ -12,95 +38,125 @@ export default function Features() {
         <p className="section-subtext">{featT.subtitle}</p>
       </div>
 
-      {/* 6 Core Platform Features Grid */}
       <div className="features-grid">
-        {features.map((feat) => (
-          <div key={feat.id} className="feature-card">
-            <div className="feature-card-top">
-              <div className="feature-icon-wrapper">
-                <span className="feature-icon">{feat.icon}</span>
-              </div>
-              <span className={`feature-status-pill ${feat.isDemo ? 'pill-demo' : 'pill-active'}`}>
-                {feat.badge}
-              </span>
-            </div>
-            <h3 className="feature-title">{feat.title}</h3>
-            <p className="feature-desc">{feat.description}</p>
-          </div>
-        ))}
+        {features.map((feature) => {
+          const isExpanded = expandedFeature === feature.id;
+          const detailsId = `feature-details-${feature.id}`;
+
+          return (
+            <article key={feature.id} className={`feature-card ${isExpanded ? 'is-expanded' : ''}`}>
+              <button
+                type="button"
+                className="feature-card-toggle"
+                aria-expanded={isExpanded}
+                aria-controls={detailsId}
+                onClick={() => setExpandedFeature(isExpanded ? null : feature.id)}
+              >
+                <span className="feature-card-top">
+                  <span className="feature-icon-wrapper"><span className="feature-icon">{feature.icon}</span></span>
+                  <span className={`feature-status-pill ${feature.id === 'evaluation' ? 'pill-demo' : 'pill-active'}`}>
+                    {featureStatuses[feature.id] || featT.localBadge}
+                  </span>
+                </span>
+                <span className="feature-title">{feature.title}</span>
+                <span className="feature-desc">{feature.description}</span>
+                <span className="feature-expand-hint">{isExpanded ? featT.closeCard : featT.openCard}</span>
+              </button>
+
+              {isExpanded && (
+                <div className="feature-card-details" id={detailsId}>
+                  <p>{featT.cardDetails[feature.id]}</p>
+                  {feature.id === 'offline' && (
+                    <span className="feature-fact">
+                      {QUESTION_BANK.length.toLocaleString()} {featT.localQuestions}
+                    </span>
+                  )}
+                  {feature.id === 'questions' && (
+                    <>
+                      <p className="feature-sample-question">
+                        <strong>{featT.samplePrompt}</strong>
+                        <span>{previewQuestion.question}</span>
+                      </p>
+                      <button type="button" className="btn btn-sm btn-primary" onClick={onStartClick}>
+                        {featT.startPractice}
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+            </article>
+          );
+        })}
       </div>
 
-      {/* Interactive Answer Evaluation UI Demonstration Card */}
-      <div className="evaluation-demo-card">
+      <section className="evaluation-demo-card" aria-labelledby="evaluation-preview-title">
         <div className="evaluation-demo-header">
           <div>
             <div className="demo-tag-row">
-              <span className="badge-demo-highlight">{featT.demoBadge}</span>
-              <span className="badge-roadmap">{featT.roadmapBadge}</span>
+              <span className="badge-demo-highlight">{featT.localBadge}</span>
+              <span className="badge-roadmap">{featT.noAiBadge}</span>
             </div>
-            <h3 className="evaluation-demo-title">{featT.evalTitle}</h3>
-            <p className="evaluation-demo-subtext">
-              {featT.evalSubtext}
-            </p>
+            <h3 className="evaluation-demo-title" id="evaluation-preview-title">{featT.evalTitle}</h3>
+            <p className="evaluation-demo-subtext">{featT.evalSubtext}</p>
           </div>
-          <div className="overall-score-box">
-            <span className="overall-score-number">88</span>
+          <div className="overall-score-box" role="status" aria-live="polite">
+            <span className="overall-score-number">{previewEvaluation.score}</span>
             <span className="overall-score-max">/100</span>
-            <span className="overall-score-label">{featT.compositeScore}</span>
+            <span className="overall-score-label">{featT.localScore}</span>
           </div>
         </div>
 
+        <div className="evaluation-preview-prompt">
+          <strong>{featT.samplePrompt}</strong>
+          <p>{previewQuestion.question}</p>
+        </div>
+        <label className="option-label" htmlFor="evaluation-preview-answer">{featT.answerLabel}</label>
+        <textarea
+          id="evaluation-preview-answer"
+          className="form-input evaluation-preview-input"
+          rows={5}
+          value={previewAnswer}
+          onChange={(event) => setPreviewAnswer(event.target.value)}
+          placeholder={featT.answerPlaceholder}
+        />
         <div className="evaluation-metrics-grid">
           <div className="eval-metric-card">
             <div className="metric-header">
-              <span className="metric-name">{featT.metricContent}</span>
-              <span className="metric-value">90%</span>
+              <span className="metric-name">{featT.completionMetric}</span>
+              <span className="metric-value">{previewEvaluation.completenessScore}/50</span>
             </div>
             <div className="metric-progress-bar">
-              <div className="metric-progress-fill" style={{ width: '90%' }}></div>
+              <div className="metric-progress-fill" style={{ width: `${previewEvaluation.completenessScore * 2}%` }}></div>
             </div>
-            <p className="metric-detail">{featT.metricContentDesc}</p>
           </div>
-
           <div className="eval-metric-card">
             <div className="metric-header">
-              <span className="metric-name">{featT.metricFluency}</span>
-              <span className="metric-value">92%</span>
+              <span className="metric-name">{featT.depthMetric}</span>
+              <span className="metric-value">{previewEvaluation.depthScore}/30</span>
             </div>
             <div className="metric-progress-bar">
-              <div className="metric-progress-fill" style={{ width: '92%' }}></div>
+              <div className="metric-progress-fill" style={{ width: `${Math.round((previewEvaluation.depthScore / 30) * 100)}%` }}></div>
             </div>
-            <p className="metric-detail">{featT.metricFluencyDesc}</p>
           </div>
-
           <div className="eval-metric-card">
             <div className="metric-header">
-              <span className="metric-name">{featT.metricStructure}</span>
-              <span className="metric-value">84%</span>
+              <span className="metric-name">{featT.structureMetric}</span>
+              <span className="metric-value">{previewEvaluation.structureScore}/20</span>
             </div>
             <div className="metric-progress-bar">
-              <div className="metric-progress-fill" style={{ width: '84%' }}></div>
+              <div className="metric-progress-fill" style={{ width: `${previewEvaluation.structureScore * 5}%` }}></div>
             </div>
-            <p className="metric-detail">{featT.metricStructureDesc}</p>
-          </div>
-
-          <div className="eval-metric-card">
-            <div className="metric-header">
-              <span className="metric-name">{featT.metricComposure}</span>
-              <span className="metric-value">86%</span>
-            </div>
-            <div className="metric-progress-bar">
-              <div className="metric-progress-fill" style={{ width: '86%' }}></div>
-            </div>
-            <p className="metric-detail">{featT.metricComposureDesc}</p>
           </div>
         </div>
-
-        <div className="evaluation-disclaimer-bar">
+        <div className="evaluation-disclaimer-bar" role="note">
           <span className="disclaimer-icon">ℹ️</span>
-          <span>{featT.disclaimerNotice}</span>
+          <span>
+            {previewEvaluation.score >= PASSING_SCORE && previewAnswer.trim()
+              ? featT.previewPass
+              : featT.previewNote}
+          </span>
         </div>
-      </div>
+      </section>
     </section>
   );
 }

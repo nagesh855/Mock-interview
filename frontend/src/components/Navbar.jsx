@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { useLanguage } from '../context/useLanguage';
 
 export default function Navbar({
@@ -162,6 +163,12 @@ export default function Navbar({
             {currentUser ? (
               <>
                 <span className="nav-link">{currentUser.full_name || currentUser.name}</span>
+                <Link
+                  className="btn btn-primary btn-sm"
+                  to={currentUser.role === 'admin' ? '/admin' : '/dashboard'}
+                >
+                  {navT.dashboard}
+                </Link>
                 <button type="button" className="btn btn-outline btn-sm" onClick={onLogout}>
                   Sign out
                 </button>
@@ -259,6 +266,13 @@ export default function Navbar({
             {currentUser ? (
               <>
                 <span className="nav-link">{currentUser.full_name || currentUser.name}</span>
+                <Link
+                  className="btn btn-primary full-width"
+                  to={currentUser.role === 'admin' ? '/admin' : '/dashboard'}
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  {navT.dashboard}
+                </Link>
                 <button
                   type="button"
                   className="btn btn-outline full-width"

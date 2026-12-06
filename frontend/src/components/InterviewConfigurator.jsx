@@ -229,6 +229,7 @@ export default function InterviewConfigurator({
                     key={dur.id}
                     type="button"
                     className={`toggle-pill ${selectedDuration === dur.id ? 'active' : ''}`}
+                    aria-pressed={selectedDuration === dur.id}
                     onClick={() => setSelectedDuration(dur.id)}
                   >
                     ⏱️ {dur.label} <span className="pill-subtext">({dur.desc})</span>
@@ -246,6 +247,7 @@ export default function InterviewConfigurator({
                     key={cnt.id}
                     type="button"
                     className={`toggle-pill ${selectedQuestionCount === cnt.id ? 'active' : ''}`}
+                    aria-pressed={selectedQuestionCount === cnt.id}
                     onClick={() => setSelectedQuestionCount(cnt.id)}
                   >
                     📝 {cnt.label} <span className="pill-subtext">({cnt.desc})</span>

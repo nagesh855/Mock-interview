@@ -370,40 +370,40 @@ export const PLATFORM_FEATURES_DATA = {
       id: 'offline',
       icon: '📶',
       title: 'Practice Without Internet',
-      badge: 'Offline-First Ready',
-      description: 'Designed for future offline integration using local client models. Practice interview questions even in low-bandwidth or remote areas without network disruption.',
-      isDemo: true
+      badge: 'Available Offline',
+      description: 'The question bank and practice records are stored in the browser so configured mock interviews can run without a network connection.',
+      isDemo: false
     },
     {
       id: 'questions',
       icon: '📚',
       title: 'Interview Question Practice',
-      badge: 'Curated Question Banks',
-      description: 'Extensive question banks curated for UPSC, APPSC, RRB, SSC CGL, Banking, SI, and Constable boards covering current affairs and DAF.',
+      badge: 'Exam and Level Specific',
+      description: 'Practice prompts vary by exam, language, and level. The local set is not a verified archive of official past papers or current news.',
       isDemo: false
     },
     {
       id: 'evaluation',
       icon: '🎯',
       title: 'Answer Evaluation',
-      badge: 'UI Demonstration Only',
-      description: 'Preview of upcoming evaluation rubrics: assess content depth, argument clarity, speech fluency, and keyword adherence against exam board benchmarks.',
-      isDemo: true
+      badge: 'Local Rubric',
+      description: 'A transparent local rubric checks answer completion, length, and structure. It does not check factual accuracy or provide AI grading.',
+      isDemo: false
     },
     {
       id: 'tracking',
       icon: '📈',
       title: 'Performance Tracking',
-      badge: 'Analytics Dashboard',
-      description: 'Track your preparation trajectory over time: score improvements, speaking pace, answer structure consistency, and domain mastery.',
+      badge: 'Local Progress',
+      description: 'Completed practice sessions, passed levels, and certificates are stored locally in this browser.',
       isDemo: false
     },
     {
       id: 'feedback',
       icon: '💡',
       title: 'Feedback and Improvement',
-      badge: 'Actionable Insights',
-      description: 'Get immediate pointers on body language tone, filler word counts, factual precision, and structure using standard interview guidelines.',
+      badge: 'Stored Guidance',
+      description: 'Question-specific guidance points are included with available prompts. Personalized AI feedback is not configured.',
       isDemo: false
     },
     {
@@ -411,7 +411,7 @@ export const PLATFORM_FEATURES_DATA = {
       icon: '🗣️',
       title: 'Multiple Language Support',
       badge: 'Trilingual (TE / EN / HI)',
-      description: 'Prepare comfortably in Telugu, English, or Hindi. Overcome language hesitation to articulate complex ideas with regional fluency.',
+      description: 'Read practice questions and prompts in Telugu, English, or Hindi.',
       isDemo: false
     }
   ],
@@ -420,40 +420,40 @@ export const PLATFORM_FEATURES_DATA = {
       id: 'offline',
       icon: '📶',
       title: 'ఇంటర్నెట్ లేకుండా ప్రాక్టీస్ చేయండి',
-      badge: 'ఆఫ్‌లైన్-ఫస్ట్ సదుపాయం',
-      description: 'స్థానిక క్లయింట్ నమూనాలను ఉపయోగించి భవిష్యత్ ఆఫ్‌లైన్ ఏకీకరణ కోసం రూపొందించబడింది. ఇంటర్నెట్ లేని సమయంలో కూడా నిరంతరాయంగా ప్రాక్టీస్ చేయవచ్చు.',
-      isDemo: true
+      badge: 'ఆఫ్‌లైన్‌లో అందుబాటులో ఉంది',
+      description: 'ప్రశ్నల బ్యాంక్, సాధన రికార్డులు బ్రౌజర్‌లో నిల్వవుతాయి. ఇంటర్నెట్ లేకుండానే కాన్ఫిగర్ చేసిన మాక్ ఇంటర్వ్యూలు చేయవచ్చు.',
+      isDemo: false
     },
     {
       id: 'questions',
       icon: '📚',
       title: 'ఇంటర్వ్యూ ప్రశ్నల సాధన',
-      badge: 'ప్రత్యేక ప్రశ్నల బ్యాంక్',
-      description: 'UPSC, APPSC, RRB, SSC CGL, బ్యాంకింగ్, SI మరియు కానిస్టేబుల్ బోర్డుల కోసం వర్తమాన వ్యవహారాలు మరియు DAF ఆధారంగా రూపొందించిన ప్రశ్నలు.',
+      badge: 'పరీక్ష, స్థాయి ఆధారితం',
+      description: 'ప్రశ్నలు పరీక్ష, భాష మరియు స్థాయిని బట్టి మారుతాయి. ఇవి అధికారిక గత ప్రశ్నపత్రాలు లేదా ప్రత్యక్ష వార్తల ధృవీకరించిన ఆర్కైవ్ కావు.',
       isDemo: false
     },
     {
       id: 'evaluation',
       icon: '🎯',
       title: 'సమాధానాల మూల్యాంకనం',
-      badge: 'UI ప్రదర్శన మాత్రమే',
-      description: 'రాబోయే మూల్యాంకన విధానం: విషయ లోతు, విశ్లేషణ స్పష్టత, ధారాళత మరియు ముఖ్యమైన అంశాల వాడకాన్ని పరీక్షించే విధానం.',
-      isDemo: true
+      badge: 'స్థానిక రుబ్రిక్',
+      description: 'పారదర్శక స్థానిక రుబ్రిక్ సమాధానాల సంఖ్య, పొడవు మరియు నిర్మాణాన్ని చూస్తుంది. వాస్తవ ఖచ్చితత్వం లేదా AI మూల్యాంకనం కాదు.',
+      isDemo: false
     },
     {
       id: 'tracking',
       icon: '📈',
       title: 'పనితీరు ట్రాకింగ్',
-      badge: 'విశ్లేషణ డాష్‌బోర్డ్',
-      description: 'మీ పురోగతిని ట్రాక్ చేయండి: స్కోరు మెరుగుదల, మాట్లాడే వేగం, సమాధానాల నిర్మాణం మరియు సబ్జెక్ట్ పట్టును పర్యవేక్షించండి.',
+      badge: 'స్థానిక పురోగతి',
+      description: 'పూర్తి చేసిన సాధన సెషన్లు, ఉత్తీర్ణ స్థాయిలు, సర్టిఫికెట్లు ఈ బ్రౌజర్‌లో నిల్వవుతాయి.',
       isDemo: false
     },
     {
       id: 'feedback',
       icon: '💡',
       title: 'ఫీడ్‌బ్యాక్ & మెరుగుదల',
-      badge: 'ఆచరణాత్మక సూచనలు',
-      description: 'సమాధానం చెప్పే విధానం, అనవసర పదాల నియంత్రణ, వాస్తవాల ఖచ్చితత్వం మరియు ఆకట్టుకునే ప్రసంగ శైలిపై తక్షణ సూచనలు.',
+      badge: 'నిల్వ చేసిన మార్గదర్శకాలు',
+      description: 'అందుబాటులో ఉన్న ప్రశ్నలతో అంశానికి సంబంధించిన మార్గదర్శకాలు ఉంటాయి. వ్యక్తిగత AI ఫీడ్‌బ్యాక్ కాన్ఫిగర్ కాలేదు.',
       isDemo: false
     },
     {
@@ -461,7 +461,7 @@ export const PLATFORM_FEATURES_DATA = {
       icon: '🗣️',
       title: 'బహుళ భాషల మద్దతు',
       badge: 'తెలుగు / ఇంగ్లీష్ / హిందీ',
-      description: 'తెలుగు, ఇంగ్లీష్ లేదా హిందీలో నిస్సంకోచంగా సాధన చేయండి. భాషా బెరుకును అధిగమించి పరిపాలనా ఆలోచనలను సహజంగా వ్యక్తీకరించండి.',
+      description: 'తెలుగు, ఇంగ్లీష్ లేదా హిందీలో సాధన ప్రశ్నలు, ప్రాంప్ట్‌లు చదవండి.',
       isDemo: false
     }
   ],
@@ -470,40 +470,40 @@ export const PLATFORM_FEATURES_DATA = {
       id: 'offline',
       icon: '📶',
       title: 'बिना इंटरनेट के अभ्यास करें',
-      badge: 'ऑफ़लाइन-प्रथम तैयार',
-      description: 'स्थानीय मॉडल का उपयोग करके भविष्य के ऑफ़लाइन एकीकरण के लिए डिज़ाइन किया गया। कम कनेक्टिविटी वाले क्षेत्रों में भी निर्बाध अभ्यास करें।',
-      isDemo: true
+      badge: 'ऑफ़लाइन उपलब्ध',
+      description: 'प्रश्न बैंक और अभ्यास रिकॉर्ड इस ब्राउज़र में रखे जाते हैं, जिससे अभ्यास सत्र नेटवर्क के बिना चल सकते हैं।',
+      isDemo: false
     },
     {
       id: 'questions',
       icon: '📚',
       title: 'साक्षात्कार प्रश्न अभ्यास',
-      badge: 'चयनित प्रश्न बैंक',
-      description: 'UPSC, APPSC, RRB, SSC CGL, बैंकिंग, SI और कांस्टेबल बोर्डों के लिए समसामयिकी और DAF आधारित विस्तृत प्रश्न बैंक।',
+      badge: 'परीक्षा और स्तर आधारित',
+      description: 'प्रश्न परीक्षा, भाषा और स्तर के अनुसार बदलते हैं। यह आधिकारिक पुराने प्रश्नपत्रों या लाइव समाचार का सत्यापित संग्रह नहीं है।',
       isDemo: false
     },
     {
       id: 'evaluation',
       icon: '🎯',
       title: 'उत्तर मूल्यांकन',
-      badge: 'केवल UI प्रदर्शन',
-      description: 'आगामी मूल्यांकन पद्धति: सामग्री की गहराई, तार्किक स्पष्टता, बोलने का प्रवाह और कीवर्ड सटीकता का आकलन।',
-      isDemo: true
+      badge: 'स्थानीय रूब्रिक',
+      description: 'पारदर्शी स्थानीय रूब्रिक उत्तर, लंबाई और संरचना जाँचता है। यह तथ्यात्मक सटीकता या AI ग्रेडिंग नहीं करता।',
+      isDemo: false
     },
     {
       id: 'tracking',
       icon: '📈',
       title: 'प्रदर्शन ट्रैकिंग',
-      badge: 'विश्लेषण डैशबोर्ड',
-      description: 'समय के साथ अपनी तैयारी की प्रगति को ट्रैक करें: स्कोर सुधार, बोलने की गति, उत्तर संरचना और विषय पर पकड़।',
+      badge: 'स्थानीय प्रगति',
+      description: 'पूरे किए गए सत्र, उत्तीर्ण स्तर और प्रमाणपत्र इसी ब्राउज़र में सहेजे जाते हैं।',
       isDemo: false
     },
     {
       id: 'feedback',
       icon: '💡',
       title: 'प्रतिक्रिया एवं सुधार',
-      badge: 'व्यावहारिक सुझाव',
-      description: 'शारीरिक हाव-भाव, अनावश्यक शब्दों पर नियंत्रण, तथ्यात्मक सटीकता और संरचित उत्तर प्रस्तुति पर त्वरित मार्गदर्शन।',
+      badge: 'सहेजा गया मार्गदर्शन',
+      description: 'अभ्यास प्रश्नों के साथ संबंधित मार्गदर्शन दिया जाता है। व्यक्तिगत AI प्रतिक्रिया कॉन्फ़िगर नहीं है।',
       isDemo: false
     },
     {
@@ -511,7 +511,7 @@ export const PLATFORM_FEATURES_DATA = {
       icon: '🗣️',
       title: 'बहुभाषी समर्थन',
       badge: 'तेलुगु / अंग्रेजी / हिंदी',
-      description: 'तेलुगु, अंग्रेजी या हिंदी में आत्मविश्वास से अभ्यास करें। भाषा की झिझक मिटाकर जटिल विचारों को सहजता से व्यक्त करें।',
+      description: 'अंग्रेज़ी, तेलुगु और हिंदी में अभ्यास प्रश्न और प्रॉम्प्ट पढ़ें।',
       isDemo: false
     }
   ]
@@ -663,8 +663,8 @@ export const FAQS_DATA = {
 
 export const CONTACT_INFO = {
   email: 'support@mockinterview.ai',
-  phone: '+91 800 123 4567',
-  address: 'EdTech Innovation Hub, Hyderabad / Visakhapatnam, India',
+  phone: '+91 9398827614',
+  address: 'Alluri Sitarama Raju District, Andhra Pradesh, India',
   hours: 'Monday – Saturday: 9:00 AM – 7:00 PM IST'
 };
 

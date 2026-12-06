@@ -260,6 +260,8 @@ useTheme(
           isOnline={isOnline}
           onStartClick={() => handleNavigate('configurator')}
           onExploreFeatures={() => handleNavigate('features')}
+          selectedCategory={selectedCategory}
+          selectedDifficulty={selectedDifficulty}
         />
 
         {/* 3. Interview Configuration Area */}
@@ -283,14 +285,22 @@ useTheme(
         <PracticeCategories
           selectedCategory={selectedCategory}
           onSelectCategory={handleSelectCategory}
-          onNavigate={handleNavigate}
+          selectedDifficulty={selectedDifficulty}
+          selectedDuration={selectedDuration}
+          selectedQuestionCount={selectedQuestionCount}
+          questionBankReady={questionBankReady}
+          onRetryQuestionBank={initializeQuestionBank}
+          onLaunchSession={handleLaunchSession}
         />
 
         {/* 5. Platform Features (With Answer Evaluation UI Demo) */}
-        <Features />
+        <Features onStartClick={() => handleNavigate('configurator')} />
 
         {/* 6. How It Works (3-step workflow) */}
-        <HowItWorks onStartClick={() => handleNavigate('configurator')} />
+        <HowItWorks
+          onStartClick={() => handleNavigate('configurator')}
+          onOpenHistory={() => setShowHistoryModal(true)}
+        />
 
         {/* 7. About Section */}
         <About />
@@ -306,6 +316,7 @@ useTheme(
       <Footer
         isOnline={isOnline}
         onNavigate={handleNavigate}
+        onSelectCategory={handleSelectCategory}
       />
 
       {/* Auth Modal (Login / Register) */}
