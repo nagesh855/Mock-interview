@@ -74,9 +74,11 @@ def test_full_phase3_suite():
         fresh_email = f"student_{uuid.uuid4().hex[:6]}@example.com"
         reg_res = client.post(
             "/api/v1/auth/register",
-            json={"email": fresh_email, "password": "StudentPass123!", "full_name": "Progress Tester", "role": "student"}
+            json={"email": fresh_email, "password": "StudentPass123!", "full_name": "Progress Tester", "role": "admin"}
         )
         assert reg_res.status_code == 201
+        assert reg_res.json()["role"] == "student"
+        assert client.get("/api/v1/interviews/history").status_code == 401
 
         login_res = client.post(
             "/api/v1/auth/login",
@@ -108,6 +110,14 @@ def test_full_phase3_suite():
         questions_res = client.get(f"/api/v1/questions/?category_id={upsc_id}&level=easy")
         q_id = questions_res.json()[0]["id"]
 
+        # A different authenticated user cannot submit answers to this session.
+        unauthorized_answer = client.post(
+            f"/api/v1/interviews/{session_id}/answer",
+            json={"question_id": q_id, "user_answer": "Unauthorized attempt."},
+            headers=student_headers
+        )
+        assert unauthorized_answer.status_code == 404
+
         # Submit well-formed answer with high content match
         ans_res = client.post(
             f"/api/v1/interviews/{session_id}/answer",
@@ -125,6 +135,10 @@ def test_full_phase3_suite():
         # Complete interview session
         comp_res = client.post(f"/api/v1/interviews/{session_id}/complete", headers=fresh_headers)
         assert comp_res.status_code == 200
+        assert client.post(
+            f"/api/v1/interviews/{session_id}/complete",
+            headers=fresh_headers
+        ).status_code == 409
         print("    -> Interview completed. Checking Medium level unlock...", flush=True)
 
         # Check that Medium level is now unlocked!
@@ -150,7 +164,7 @@ def test_full_phase3_suite():
         print("    -> Certificate public verification verified.", flush=True)
 
         # Check Interview History
-        hist_res = client.get("/api/v1/interviews/history", headers=student_headers)
+        hist_res = client.get("/api/v1/interviews/history", headers=fresh_headers)
         assert hist_res.status_code == 200
         assert len(hist_res.json()) >= 1
         print(f"    -> Interview history retrieved: {len(hist_res.json())} sessions.", flush=True)

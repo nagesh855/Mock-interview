@@ -7,7 +7,7 @@ class UserBase(BaseModel):
     email: str = Field(..., pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$", description="Email address")
     full_name: str
     phone: Optional[str] = None
-    role: str = "student"
+
 
 class UserCreate(UserBase):
     password: str
@@ -35,6 +35,7 @@ class UserProgressRead(BaseModel):
 
 class UserRead(UserBase):
     id: int
+    role: str = "student"
     avatar_url: Optional[str] = None
     is_active: bool
     xp: int

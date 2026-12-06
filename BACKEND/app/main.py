@@ -1,4 +1,5 @@
 """FastAPI application entry point."""
+import logging
 import os
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, status
@@ -11,6 +12,8 @@ from app.core.config import settings
 from app.core.database import engine, Base
 from app.api.v1 import api_router
 from app.api import signaling
+
+logger = logging.getLogger(__name__)
 
 # Import all models so metadata knows about them before create_all
 import app.models  # noqa: F401
@@ -60,9 +63,10 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
 
 @app.exception_handler(Exception)
 async def generic_exception_handler(request: Request, exc: Exception):
+    logger.exception("Unhandled error while processing %s %s", request.method, request.url.path)
     return JSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        content={"detail": "Internal server error occurred.", "message": str(exc)}
+        content={"detail": "Internal server error occurred."}
     )
 
 # Static file serving for local profile uploads

@@ -52,10 +52,10 @@ When any error occurs, the API returns a structured JSON object:
   "email": "student@example.com",
   "password": "SecurePassword123!",
   "full_name": "Praveen Kumar",
-  "phone": "9876543210",
-  "role": "student"
+  "phone": "9876543210"
 }
 ```
+- New registrations always receive the `student` role; admin access must be assigned by an administrator.
 - **Response `201 Created`:**
 ```json
 {
@@ -192,6 +192,7 @@ When any error occurs, the API returns a structured JSON object:
   }
 ]
 ```
+- `POST /api/v1/categories/` and `POST /api/v1/questions/` require an admin Bearer token.
 
 ---
 
@@ -210,7 +211,7 @@ When any error occurs, the API returns a structured JSON object:
 *Note: Requesting `medium` or `hard` before unlocking will return `403 Forbidden`.*
 
 #### `POST /api/v1/interviews/{session_id}/answer`
-- **Auth:** None / Bearer Token
+- **Auth:** Bearer Token (must own the in-progress session)
 - **Query Params:** `duration_seconds` (float, default 30.0 for speaking pace WPM)
 - **Request Body:**
 ```json
@@ -236,7 +237,7 @@ When any error occurs, the API returns a structured JSON object:
 ```
 
 #### `POST /api/v1/interviews/{session_id}/complete`
-- **Auth:** Bearer Token
+- **Auth:** Bearer Token (must own the in-progress session; a completed session cannot be completed again)
 - **Response `200 OK`:** Returns completed session. If overall score $\ge 60\%$:
   - Automatically unlocks next level (`medium` or `hard`).
   - Awards **+100 XP** and increases user streak.

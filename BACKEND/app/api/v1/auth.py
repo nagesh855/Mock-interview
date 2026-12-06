@@ -31,7 +31,7 @@ def register(user_in: UserCreate, db: Session = Depends(get_db)):
         hashed_password=get_password_hash(user_in.password),
         full_name=user_in.full_name,
         phone=user_in.phone,
-        role=user_in.role
+        role="student"
     )
     db.add(user)
     db.commit()
