@@ -1,5 +1,6 @@
 """In-memory sliding window rate limiter for authentication and AI endpoints."""
 import time
+from threading import Lock
 from typing import Dict, List
 from fastapi import Request, HTTPException, status
 
@@ -9,25 +10,27 @@ class SimpleRateLimiter:
     def __init__(self):
         # Maps key -> list of timestamp floats
         self.requests: Dict[str, List[float]] = {}
+        self._lock = Lock()
 
     def check(self, key: str, max_requests: int = 10, window_seconds: int = 60):
         """Check if request exceeds rate limit, otherwise records it."""
-        now = time.time()
-        cutoff = now - window_seconds
+        with self._lock:
+            now = time.time()
+            cutoff = now - window_seconds
 
-        if key not in self.requests:
-            self.requests[key] = []
+            if key not in self.requests:
+                self.requests[key] = []
 
-        # Remove timestamps older than window
-        self.requests[key] = [t for t in self.requests[key] if t > cutoff]
+            # Remove timestamps older than window
+            self.requests[key] = [t for t in self.requests[key] if t > cutoff]
 
-        if len(self.requests[key]) >= max_requests:
-            raise HTTPException(
-                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail=f"Too many requests. Rate limit is {max_requests} attempts per {window_seconds} seconds."
-            )
+            if len(self.requests[key]) >= max_requests:
+                raise HTTPException(
+                    status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                    detail=f"Too many requests. Rate limit is {max_requests} attempts per {window_seconds} seconds."
+                )
 
-        self.requests[key].append(now)
+            self.requests[key].append(now)
 
 rate_limiter = SimpleRateLimiter()
 

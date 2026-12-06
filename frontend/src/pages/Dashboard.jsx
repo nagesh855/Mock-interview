@@ -63,6 +63,7 @@ export default function Dashboard() {
         <span className="dashboard-side-label">{dashboardT.eyebrow}</span>
         <a className="dashboard-side-link active" href="#aspirant-overview">◈ {dashboardT.title}</a>
         <a className="dashboard-side-link" href="#aspirant-history">◷ {dashboardT.recent}</a>
+        <Link className="dashboard-side-link" to="/ai-assistant">✦ {dashboardT.mentorNav}</Link>
         <Link className="dashboard-side-link" to="/#categories">＋ {dashboardT.start}</Link>
         <Link className="dashboard-back-link" to="/">← {t.nav.home}</Link>
       </aside>
@@ -81,6 +82,16 @@ export default function Dashboard() {
         </header>
 
         <div className="dashboard-local-notice" role="note">ⓘ {dashboardT.localNote}</div>
+
+        <Link className="dashboard-ai-assistant-card" to="/ai-assistant">
+          <span className="dashboard-ai-assistant-icon" aria-hidden="true">✦</span>
+          <span className="dashboard-ai-assistant-copy">
+            <span className="dashboard-eyebrow">{dashboardT.mentorNav}</span>
+            <strong>{dashboardT.mentorTitle}</strong>
+            <span>{dashboardT.mentorDescription}</span>
+          </span>
+          <span className="dashboard-ai-assistant-arrow" aria-hidden="true">→</span>
+        </Link>
 
         {error && (
           <div className="dashboard-error" role="alert">

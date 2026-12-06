@@ -37,7 +37,7 @@ and earn certificates. Core practice works offline; optional Gemini feedback req
 | Frontend | React + Vite, React Router, Axios, PWA (service worker), IndexedDB |
 | Backend | Python, FastAPI, SQLAlchemy |
 | Database | SQLite (local, offline) |
-| AI service | Offline question engine and deterministic scoring; optional Gemini interview feedback |
+| AI service | Offline question engine and deterministic scoring; optional Gemini interview chat and answer feedback |
 | Video call | WebRTC (peer-to-peer) + FastAPI WebSocket signaling |
 | Images | Cloudinary (online, optional) with local-folder fallback (offline) |
 | Auth | JWT, roles: `student`, `admin` |
@@ -46,7 +46,7 @@ Architecture:
 ```
 React PWA (Vite)  ⇄  REST /api/v1 + WebSocket  ⇄  FastAPI  ⇄  SQLite
       │                                              │
- IndexedDB (offline queue → /sync/push)       AI engine (questions, scoring, certificates)
+ IndexedDB (offline queue → /sync/push)       AI engine + Gemini mentor (questions, scoring, chat)
       └──────── WebRTC video (peer-to-peer) ────────┘
 ```
 
@@ -95,10 +95,14 @@ npm run dev
 ```
 App: http://localhost:5173
 
-To enable Gemini feedback, add `GEMINI_API_KEY` to `BACKEND/.env` (the key is
-used only by the backend) and restart the backend. `GEMINI_MODEL` defaults to
-`gemini-2.5-flash`. Candidate answers are sent to Google only when the user
-requests AI feedback; offline practice remains available without a key.
+To enable the AI Interview Mentor, put your Google Gemini API key in
+`BACKEND/.env` as `GEMINI_API_KEY="your-key"` and restart the backend.
+`GEMINI_MODEL` defaults to `gemini-2.5-flash`. Students sign in, open their
+dashboard, then select **AI Assistant**. The authenticated chat endpoint is
+`POST /api/v1/ai/chat`; interview-answer feedback is available at
+`POST /api/v1/ai/feedback`. Conversation history is kept in the user's browser.
+Messages and interview answers are sent to Google only when an AI request is
+submitted. Offline practice still works without a key.
 
 ### Offline demo in class
 Run the backend on one laptop connected to the class Wi-Fi/hotspot (no internet needed), start the frontend with

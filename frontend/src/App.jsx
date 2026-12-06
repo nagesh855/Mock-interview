@@ -24,6 +24,7 @@ import './App.css';
 import { Routes, Route } from 'react-router-dom';
 import ProtectedRoute from './components/ProtectedRoute';
 import Dashboard from './pages/Dashboard';
+import AIAssistant from './pages/AIAssistant';
 import AdminDashboard from './pages/AdminDashboard';
 import AdminSignIn from './pages/AdminSignIn';
 import NotFound from './pages/NotFound';
@@ -383,6 +384,14 @@ export default function App() {
           element={
             <ProtectedRoute>
               <Dashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/ai-assistant"
+          element={
+            <ProtectedRoute>
+              <AIAssistant />
             </ProtectedRoute>
           }
         />

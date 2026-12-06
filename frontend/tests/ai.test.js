@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { requestGeminiFeedback } from '../src/services/ai.js';
+import { requestGeminiChat, requestGeminiFeedback } from '../src/services/ai.js';
 
 test('Gemini feedback uses the backend proxy and returns its feedback', async () => {
   const originalFetch = globalThis.fetch;
@@ -58,4 +58,41 @@ test('Gemini feedback surfaces backend configuration errors', async () => {
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test('Gemini chat sends conversation context and the student bearer token', async () => {
+  const originalFetch = globalThis.fetch;
+  let request;
+  globalThis.fetch = async (url, options) => {
+    request = { url, options };
+    return {
+      ok: true,
+      json: async () => ({ reply: 'A closure retains access to its lexical scope.' })
+    };
+  };
+
+  try {
+    const reply = await requestGeminiChat({
+      message: 'Explain closures.',
+      history: [{ role: 'user', content: 'I am learning JavaScript.' }],
+      token: 'student-access-token'
+    });
+
+    assert.equal(reply, 'A closure retains access to its lexical scope.');
+    assert.equal(request.url, '/api/v1/ai/chat');
+    assert.equal(request.options.headers.Authorization, 'Bearer student-access-token');
+    assert.deepEqual(JSON.parse(request.options.body), {
+      message: 'Explain closures.',
+      history: [{ role: 'user', content: 'I am learning JavaScript.' }]
+    });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('Gemini chat refuses to send without an authentication token', async () => {
+  await assert.rejects(
+    requestGeminiChat({ message: 'Hello', history: [], token: '' }),
+    /Please sign in again/
+  );
 });
