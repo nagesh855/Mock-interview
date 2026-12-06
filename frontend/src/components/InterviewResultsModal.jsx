@@ -1,7 +1,13 @@
+import { useState } from 'react';
 import { useLanguage } from '../context/useLanguage';
+import { saveSessionCertificate } from '../services/db';
+import { createCertificateDownload } from '../services/certificates';
+import { evaluatePracticeAnswers, PASSING_SCORE } from '../services/practice';
 
 export default function InterviewResultsModal({ session, questions, answers, onClose, onOpenHistory, onStartNew }) {
   const { t } = useLanguage();
+  const [certificateName, setCertificateName] = useState(session?.certificate?.candidateName || '');
+  const [certificateError, setCertificateError] = useState('');
   const resT = t.resultsModal || {
     title: 'Interview Performance & Practice Summary',
     subtitle: 'Transparent Local Practice Evaluation — Not AI Assessment',
@@ -20,33 +26,42 @@ export default function InterviewResultsModal({ session, questions, answers, onC
     metricDiscipline: 'Pacing & Discipline',
     metricDisciplineDesc: 'Ratio of allotted time utilized effectively per question.',
     overallScore: 'Practice Composite Score',
+    passLabel: 'Level passed — next level unlocked.',
+    failLabel: 'Level not passed. Try again to unlock the next level.',
+    passingScoreText: 'Pass mark: {score}/100',
+    certificateNameLabel: 'Name on certificate',
+    btnDownloadCertificate: 'Download Certificate',
+    certificateError: 'Could not save your certificate. Please try again.',
     reviewTitle: 'Question-by-Question Review',
     yourResponse: 'Your Response:',
     notAnswered: 'No answer was recorded for this question.',
-    syllabusGuidance: 'Official Model Guidance & Key Evaluation Points:',
+    syllabusGuidance: 'Practice Guidance & Key Evaluation Points:',
     btnHome: 'Return to Home',
     btnHistory: 'View Interview History',
     btnNew: 'Start Another Interview'
   };
 
-  const totalQuestions = questions ? questions.length : 0;
-  const answeredAnswersList = questions
-    ? questions.map((q) => (answers && answers[q.id] ? answers[q.id].trim() : ''))
-    : [];
-
-  const answeredCount = answeredAnswersList.filter((a) => a.length > 0).length;
+  const totalQuestions = questions?.length || 0;
+  const evaluation = evaluatePracticeAnswers(questions || [], answers || {});
+  const answeredCount = evaluation.answeredCount;
   const completionPercentage = totalQuestions > 0 ? Math.round((answeredCount / totalQuestions) * 100) : 0;
+  const completenessScore = evaluation.completenessScore;
+  const structureScore = evaluation.structureScore;
+  const compositeScore = session?.score ?? evaluation.score;
+  const passed = session?.passed ?? compositeScore >= PASSING_SCORE;
+  const certificate = session?.certificate
+    ? { ...session.certificate, candidateName: certificateName.trim() || 'Practice Candidate' }
+    : null;
+  const certificateDownload = certificate ? createCertificateDownload(certificate) : null;
 
-  // Calculate deterministic local practice score
-  // Formula:
-  // Completeness: (answeredCount / totalQuestions) * 50
-  // Depth / Length (> 30 words): up to 30 points
-  // Structure indicators (STAR words or balanced length): up to 20 points
-  const substantiveCount = answeredAnswersList.filter((a) => a.split(/\s+/).length >= 25).length;
-  const depthScore = totalQuestions > 0 ? Math.round((substantiveCount / totalQuestions) * 30) : 0;
-  const structureScore = answeredCount > 0 ? Math.min(20, Math.round((substantiveCount / totalQuestions) * 20)) : 0;
-  const completenessScore = totalQuestions > 0 ? Math.round((answeredCount / totalQuestions) * 50) : 0;
-  const compositeScore = Math.min(100, completenessScore + depthScore + structureScore);
+  const handleDownloadCertificate = () => {
+    if (!certificate) return;
+    setCertificateError('');
+    saveSessionCertificate(session, certificate).catch((error) => {
+      console.error('Could not save practice certificate details:', error);
+      setCertificateError(resT.certificateError);
+    });
+  };
 
   const durationSec = session?.durationTakenSeconds || 0;
   const durationMin = Math.floor(durationSec / 60);
@@ -99,6 +114,11 @@ export default function InterviewResultsModal({ session, questions, answers, onC
             </div>
           </div>
 
+          <div className={`offline-notice-box ${passed ? 'practice-passed-notice' : 'practice-failed-notice'}`} role="status">
+            <strong>{passed ? resT.passLabel : resT.failLabel}</strong>
+            <p>{resT.passingScoreText.replace('{score}', PASSING_SCORE)}</p>
+          </div>
+
           {/* Practice Scores & Rubric */}
           <div className="results-rubric-card">
             <div className="rubric-header">
@@ -112,6 +132,31 @@ export default function InterviewResultsModal({ session, questions, answers, onC
                 <span className="score-title">{resT.overallScore}</span>
               </div>
             </div>
+
+            {session?.certificate && (
+              <div className="results-rubric-card certificate-download-card">
+                <label className="option-label" htmlFor="certificate-name">
+                  {resT.certificateNameLabel}
+                </label>
+                <input
+                  id="certificate-name"
+                  className="form-input"
+                  value={certificateName}
+                  onChange={(event) => setCertificateName(event.target.value)}
+                  maxLength={100}
+                />
+                <p>{resT.certificateFileNote}</p>
+                {certificateError && <p className="form-error-banner" role="alert">{certificateError}</p>}
+                <a
+                  className="btn btn-primary"
+                  href={certificateDownload.href}
+                  download={certificateDownload.fileName}
+                  onClick={handleDownloadCertificate}
+                >
+                  🏅 {resT.btnDownloadCertificate}
+                </a>
+              </div>
+            )}
 
             <div className="rubric-bars-grid">
               <div className="rubric-bar-item">

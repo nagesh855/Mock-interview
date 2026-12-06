@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLanguage } from '../context/useLanguage';
+import { CONTACT_INFO } from '../data/interviewData';
 import { loginUser, registerUser, saveStoredAuth } from '../services/auth';
 
 export default function AuthModal({ initialMode = 'login', onClose, onAuthenticated }) {
@@ -58,10 +59,15 @@ export default function AuthModal({ initialMode = 'login', onClose, onAuthentica
   };
 
   const handleFillDemo = () => {
-    setEmail('candidate.demo@practice.ai');
-    setPassword('InterviewReady2026!');
+    const sampleToken = globalThis.crypto?.randomUUID
+      ? globalThis.crypto.randomUUID().replace(/-/g, '').slice(0, 8)
+      : Date.now().toString(36);
+    setMode('register');
+    setEmail(`candidate-${sampleToken}@example.com`);
+    setPassword(`Practice-${sampleToken}!`);
     setName('Demo Candidate');
     setFormError('');
+    setAuthSuccessMsg('');
   };
 
   return (
@@ -170,7 +176,10 @@ export default function AuthModal({ initialMode = 'login', onClose, onAuthentica
                   <button
                     type="button"
                     className="btn-link"
-                    onClick={() => setFormError(authT.forgotAlert)}
+                    onClick={() => {
+                      setFormError(authT.forgotAlert);
+                      window.location.href = `mailto:${CONTACT_INFO.email}?subject=${encodeURIComponent('Password reset assistance')}`;
+                    }}
                   >
                     {authT.forgotPass}
                   </button>

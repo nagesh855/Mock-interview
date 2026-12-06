@@ -6,8 +6,14 @@ import {
   getInterviewAnswers,
   saveInterviewSession,
   getInterviewSession,
-  updateUserProgress
+  completePracticeSession
 } from '../services/db';
+import {
+  createCertificateRecord,
+  evaluatePracticeAnswers,
+  PASSING_SCORE,
+  selectQuestionsForSession
+} from '../services/practice';
 
 export default function InterviewArena({ session, onComplete, onExit }) {
   const { t } = useLanguage();
@@ -36,7 +42,7 @@ export default function InterviewArena({ session, onComplete, onExit }) {
     btnConfirmFinish: 'Yes, Complete',
     btnCancel: 'Cancel',
     exitConfirm: 'Are you sure you want to exit? Your answers entered so far have been saved to local IndexedDB.',
-    modelAnswerTitle: 'Official Board Guidance & Syllabus Hints:',
+    modelAnswerTitle: 'Practice Guidance & Syllabus Hints:',
     charCount: 'characters',
     wordCount: 'words',
     answered: 'Answered',
@@ -73,44 +79,13 @@ export default function InterviewArena({ session, onComplete, onExit }) {
       try {
         setLoading(true);
 
-        // 1. Fetch exact matching questions (category + language + requested difficulty)
-        const requestedTierQuestions = await getQuestionsByCategory(
-          session.category,
-          session.language,
-          session.difficulty
-        );
-
-        // 2. Fetch all questions for category + language to enable safe fallback
-        const allCategoryLangQuestions = await getQuestionsByCategory(
+        const allCategoryLanguageQuestions = await getQuestionsByCategory(
           session.category,
           session.language
         );
-
-        // 3. Assemble question list prioritizing requested difficulty first, then fallback
-        const seenIds = new Set();
-        const selectedList = [];
-
-        // Add matching difficulty questions first
-        for (const q of requestedTierQuestions || []) {
-          if (!seenIds.has(q.id)) {
-            seenIds.add(q.id);
-            selectedList.push(q);
-          }
-        }
-
-        // If fewer than requested question count, supplement with other difficulties from same category & language
+        const finalQuestionList = selectQuestionsForSession(allCategoryLanguageQuestions, session);
         const targetCount = parseInt(session.questionCount, 10) || 5;
-        if (selectedList.length < targetCount && allCategoryLangQuestions) {
-          for (const q of allCategoryLangQuestions) {
-            if (!seenIds.has(q.id)) {
-              seenIds.add(q.id);
-              selectedList.push(q);
-              if (selectedList.length >= targetCount) break;
-            }
-          }
-        }
-
-        const finalQuestionList = selectedList.slice(0, targetCount);
+        const selectedQuestionIds = finalQuestionList.map((question) => question.id);
 
         if (active) {
           setQuestions(finalQuestionList);
@@ -153,11 +128,16 @@ export default function InterviewArena({ session, onComplete, onExit }) {
         if (!deadline) {
           const startTime = session.startedAt ? new Date(session.startedAt).getTime() : Date.now();
           deadline = startTime + totalDurationSec * 1000;
-          // Persist deadline on session
-          saveInterviewSession({
+        }
+
+        const savedIdsMatch = session.questionIds?.length === selectedQuestionIds.length &&
+          session.questionIds.every((id, index) => id === selectedQuestionIds[index]);
+        if (!session.deadline || !savedIdsMatch) {
+          await saveInterviewSession({
             ...session,
+            questionIds: selectedQuestionIds,
             deadline: new Date(deadline).toISOString()
-          }).catch(console.warn);
+          });
         }
 
         deadlineRef.current = deadline;
@@ -229,27 +209,29 @@ export default function InterviewArena({ session, onComplete, onExit }) {
       const completedAt = new Date().toISOString();
       const existingRecord = (await getInterviewSession(session.id)) || session;
 
-      // Idempotency check: if already completed, do not re-increment progress
-      const isAlreadyCompleted = existingRecord.status === 'completed';
-
       const totalDurationSec = session.duration ? session.duration * 60 : 1800;
       const durationTakenSeconds = Math.max(0, totalDurationSec - timeRemaining);
+      let finalSession = existingRecord;
 
-      const finalSession = {
-        ...existingRecord,
-        status: 'completed',
-        completedAt: existingRecord.completedAt || completedAt,
-        durationTakenSeconds
-      };
-
-      await saveInterviewSession(finalSession);
-
-      if (!isAlreadyCompleted) {
-        const answeredCount = Object.values(answers).filter((a) => a && a.trim().length > 0).length;
-        await updateUserProgress(session.category, {
-          sessionIncrement: 0, // already incremented on initiation
-          questionsIncrement: answeredCount
-        });
+      if (existingRecord.status !== 'completed') {
+        const evaluation = evaluatePracticeAnswers(questions, answers);
+        const certificate = evaluation.score >= PASSING_SCORE
+          ? createCertificateRecord({
+            session,
+            score: evaluation.score,
+            candidateName: session.candidateName
+          })
+          : null;
+        finalSession = {
+          ...existingRecord,
+          status: 'completed',
+          completedAt,
+          durationTakenSeconds,
+          score: evaluation.score,
+          passed: evaluation.score >= PASSING_SCORE,
+          certificate
+        };
+        await completePracticeSession(finalSession, evaluation, certificate);
       }
 
       // Clear recovery pointer

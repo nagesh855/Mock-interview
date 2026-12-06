@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLanguage } from '../context/useLanguage';
 import { CONTACT_INFO } from '../data/interviewData';
+import { savePendingContact } from '../services/db';
+import { ContactNetworkError, submitContactMessage, syncPendingContactMessages } from '../services/contact';
 
 export default function Contact() {
   const { t } = useLanguage();
@@ -14,8 +16,34 @@ export default function Contact() {
   });
   const [submitted, setSubmitted] = useState(false);
   const [formError, setFormError] = useState('');
+  const [queuedOffline, setQueuedOffline] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [syncNotice, setSyncNotice] = useState('');
 
-  const handleSubmit = (e) => {
+  useEffect(() => {
+    let active = true;
+    const syncMessages = async () => {
+      try {
+        const sentCount = await syncPendingContactMessages();
+        if (active && sentCount > 0) {
+          setSyncNotice(contactT.successMsg);
+          setQueuedOffline(false);
+        }
+      } catch (error) {
+        console.error('Unable to sync pending contact messages:', error);
+        if (active) setSyncNotice(contactT.sendError);
+      }
+    };
+
+    window.addEventListener('online', syncMessages);
+    if (navigator.onLine) syncMessages();
+    return () => {
+      active = false;
+      window.removeEventListener('online', syncMessages);
+    };
+  }, [contactT.sendError, contactT.successMsg]);
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setFormError('');
 
@@ -29,11 +57,40 @@ export default function Contact() {
       return;
     }
 
-    setSubmitted(true);
-    setTimeout(() => {
-      setSubmitted(false);
-      setFormData({ name: '', email: '', examTrack: 'APPSC', message: '' });
-    }, 4000);
+    const payload = {
+      name: formData.name.trim(),
+      email: formData.email.trim(),
+      subject: formData.examTrack,
+      message: formData.message.trim()
+    };
+
+    setIsSubmitting(true);
+    try {
+      if (!navigator.onLine) {
+        await savePendingContact(payload);
+        setQueuedOffline(true);
+      } else {
+        try {
+          await submitContactMessage(payload);
+          setQueuedOffline(false);
+        } catch (error) {
+          if (!(error instanceof ContactNetworkError)) throw error;
+          await savePendingContact(payload);
+          setQueuedOffline(true);
+        }
+      }
+      setSubmitted(true);
+      setTimeout(() => {
+        setSubmitted(false);
+        setQueuedOffline(false);
+        setFormData({ name: '', email: '', examTrack: 'APPSC', message: '' });
+      }, 5000);
+    } catch (error) {
+      console.error('Contact message submission failed:', error);
+      setFormError(`${contactT.sendError} ${error.message}`);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -43,6 +100,12 @@ export default function Contact() {
         <h2 className="section-heading">{contactT.title}</h2>
         <p className="section-subtext">{contactT.subtitle}</p>
       </div>
+
+      {syncNotice && (
+        <div className="offline-notice-box" role="status">
+          {syncNotice}
+        </div>
+      )}
 
       <div className="contact-grid">
         {/* Left Column: Contact Information Cards */}
@@ -85,7 +148,7 @@ export default function Contact() {
               <div className="contact-success-box" role="status">
                 <span className="success-icon">✅</span>
                 <h4>{contactT.successTitle}, {formData.name || 'Aspirant'}!</h4>
-                <p>{contactT.successMsg}</p>
+                <p>{queuedOffline ? contactT.queuedSuccessMsg : contactT.successMsg}</p>
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="contact-form">
@@ -155,8 +218,8 @@ export default function Contact() {
                   </div>
                 )}
 
-                <button type="submit" className="btn btn-primary full-width">
-                  ✉️ {contactT.btnSubmit}
+                <button type="submit" className="btn btn-primary full-width" disabled={isSubmitting}>
+                  ✉️ {isSubmitting ? '...' : contactT.btnSubmit}
                 </button>
               </form>
             )}

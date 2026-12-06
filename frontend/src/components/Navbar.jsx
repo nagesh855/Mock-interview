@@ -41,8 +41,11 @@ export default function Navbar({
           onClick={() => handleNavClick('home')}
           role="button"
           tabIndex={0}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') handleNavClick('home');
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault();
+              handleNavClick('home');
+            }
           }}
         >
           <div className="logo-icon-wrap">

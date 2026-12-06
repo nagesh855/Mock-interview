@@ -847,6 +847,21 @@
   position: relative;
 }
 
+.configurator-card button.category-item-card,
+.configurator-card button.difficulty-item-card,
+.configurator-card button.language-card {
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  width: 100%;
+}
+
+.difficulty-item-card:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+  transform: none;
+}
+
 .category-item-card:hover {
   background: var(--bg-card-hover);
   border-color: var(--border-medium);
@@ -1171,6 +1186,7 @@
   flex-direction: column;
   gap: 10px;
   transition: all 0.22s ease;
+  cursor: pointer;
 }
 
 .practice-cat-card:hover {
@@ -1183,6 +1199,11 @@
 .practice-cat-card.is-selected {
   border-color: var(--accent-primary);
   background: rgba(99, 102, 241, 0.1);
+}
+
+.practice-cat-card:focus-visible {
+  outline: 3px solid var(--accent-cyan);
+  outline-offset: 3px;
 }
 
 .cat-card-header {
@@ -2890,6 +2911,25 @@
   padding: 20px;
 }
 
+.certificate-download-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.certificate-download-card .form-input {
+  max-width: 420px;
+}
+
+.practice-passed-notice {
+  border-color: rgba(16, 185, 129, 0.45);
+}
+
+.practice-failed-notice {
+  border-color: rgba(234, 179, 8, 0.45);
+}
+
 .rubric-header {
   display: flex;
   justify-content: space-between;
@@ -3039,6 +3079,12 @@
 
 .history-table-container {
   overflow-x: auto;
+}
+
+.history-action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .history-table {

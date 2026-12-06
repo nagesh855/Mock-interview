@@ -21,7 +21,20 @@ export default function PracticeCategories({ selectedCategory, onSelectCategory,
         {categories.map((cat) => {
           const isSelected = cat.id === selectedCategory;
           return (
-            <div key={cat.id} className={`practice-cat-card ${isSelected ? 'is-selected' : ''}`}>
+            <article
+              key={cat.id}
+              className={`practice-cat-card ${isSelected ? 'is-selected' : ''}`}
+              role="button"
+              tabIndex={0}
+              aria-pressed={isSelected}
+              onClick={() => handleSelect(cat.id)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  handleSelect(cat.id);
+                }
+              }}
+            >
               <div className="cat-card-header">
                 <span className="cat-card-icon">{cat.icon}</span>
                 <span className="cat-card-badge">{cat.badge}</span>
@@ -41,15 +54,11 @@ export default function PracticeCategories({ selectedCategory, onSelectCategory,
               </div>
 
               <div className="cat-card-footer">
-                <button
-                  type="button"
-                  className={`btn ${isSelected ? 'btn-primary' : 'btn-outline'} full-width`}
-                  onClick={() => handleSelect(cat.id)}
-                >
+                <span className={`btn ${isSelected ? 'btn-primary' : 'btn-outline'} full-width`}>
                   {isSelected ? catT.btnSelected : `${catT.btnSelect} (${cat.name})`}
-                </button>
+                </span>
               </div>
-            </div>
+            </article>
           );
         })}
       </div>

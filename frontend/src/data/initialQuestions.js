@@ -1,3 +1,5 @@
+import { CATEGORIES_DATA } from './interviewData.js';
+
 /**
  * Initial Starter Offline Question Dataset for AI Mock Interview Practice
  * Covers 8 competitive exam categories:
@@ -411,4 +413,106 @@ export const INITIAL_QUESTIONS = [
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z'
   }
+];
+
+const QUESTION_TEMPLATES = {
+  en: {
+    easy: [
+      (topic, exam) => `In the ${exam} interview, how would you explain ${topic} to a member of the public?`,
+      (topic, exam) => `What are the main responsibilities of a ${exam} candidate or officer in relation to ${topic}?`,
+      (topic, exam) => `Why is a sound understanding of ${topic} useful for service in ${exam}?`,
+      (topic, exam) => `Give a practical example of how ${topic} can affect people served by ${exam}.`
+    ],
+    medium: [
+      (topic, exam) => `What are the key challenges in addressing ${topic} through the work of ${exam}, and how would you prioritize them?`,
+      (topic, exam) => `How would you assess the impact of ${topic} on citizens, service delivery, or institutional performance in ${exam}?`,
+      (topic, exam) => `Describe a realistic ${exam} scenario involving ${topic}. What steps would you take and why?`,
+      (topic, exam) => `How can policy, rules, and local needs be balanced when ${exam} officials address ${topic}?`
+    ],
+    hard: [
+      (topic, exam) => `As a ${exam} officer, design an evidence-based response to a complex case involving ${topic}, including safeguards and measurable outcomes.`,
+      (topic, exam) => `Critically evaluate the main trade-offs in ${topic} for ${exam}. How would you justify your decision to affected stakeholders?`,
+      (topic, exam) => `A proposed intervention on ${topic} has limited funding and competing public needs. How would you prioritize, implement, and review it in ${exam}?`,
+      (topic, exam) => `How would you handle an ethical conflict involving ${topic} in ${exam} while ensuring legality, fairness, and public trust?`
+    ]
+  },
+  te: {
+    easy: [
+      (topic, exam) => `${exam} ఇంటర్వ్యూలో ${topic} అంశాన్ని ప్రజలకు సులభంగా ఎలా వివరిస్తారు?`,
+      (topic, exam) => `${exam} అభ్యర్థి లేదా అధికారి ${topic} విషయంలో నిర్వహించాల్సిన ప్రధాన బాధ్యతలు ఏమిటి?`,
+      (topic, exam) => `${exam} సేవలో ${topic}పై సరైన అవగాహన ఎందుకు ఉపయోగపడుతుంది?`,
+      (topic, exam) => `${exam} ద్వారా సేవలు పొందే ప్రజలపై ${topic} ప్రభావం చూపే ఒక ఆచరణాత్మక ఉదాహరణ చెప్పండి.`
+    ],
+    medium: [
+      (topic, exam) => `${exam} పనితీరులో ${topic}ను పరిష్కరించేటప్పుడు ఎదురయ్యే ప్రధాన సవాళ్లు ఏమిటి? వాటికి ప్రాధాన్యత ఎలా ఇస్తారు?`,
+      (topic, exam) => `${exam}లో ${topic} ప్రజలు, సేవల పంపిణీ లేదా సంస్థ పనితీరుపై చూపే ప్రభావాన్ని ఎలా అంచనా వేస్తారు?`,
+      (topic, exam) => `${topic}కు సంబంధించిన ఒక వాస్తవిక ${exam} పరిస్థితిని వివరించండి. మీరు ఏ చర్యలు తీసుకుంటారు, ఎందుకు?`,
+      (topic, exam) => `${exam} అధికారులు ${topic}ను పరిష్కరించేటప్పుడు విధానాలు, నియమాలు మరియు స్థానిక అవసరాల మధ్య సమతుల్యత ఎలా సాధిస్తారు?`
+    ],
+    hard: [
+      (topic, exam) => `${exam} అధికారిగా ${topic}కు సంబంధించిన క్లిష్ట పరిస్థితికి ఆధారాలతో కూడిన పరిష్కారాన్ని రూపొందించండి. రక్షణ చర్యలు, కొలవగల ఫలితాలను వివరించండి.`,
+      (topic, exam) => `${exam}లో ${topic} విషయంలోని ప్రధాన ప్రయోజనాలు, పరిమితులను విమర్శనాత్మకంగా విశ్లేషించి, ప్రభావిత వర్గాలకు మీ నిర్ణయాన్ని ఎలా వివరిస్తారు?`,
+      (topic, exam) => `${topic}పై చర్యకు పరిమిత నిధులు, ఇతర ప్రజా అవసరాలతో పోటీ ఉన్నాయి. ${exam}లో ప్రాధాన్యత, అమలు, సమీక్షను ఎలా నిర్వహిస్తారు?`,
+      (topic, exam) => `${exam}లో ${topic}కు సంబంధించిన నైతిక సంఘర్షణను చట్టబద్ధత, న్యాయం మరియు ప్రజా నమ్మకాన్ని కాపాడుతూ ఎలా పరిష్కరిస్తారు?`
+    ]
+  },
+  hi: {
+    easy: [
+      (topic, exam) => `${exam} साक्षात्कार में आप ${topic} को आम नागरिक को सरल भाषा में कैसे समझाएंगे?`,
+      (topic, exam) => `${exam} के उम्मीदवार या अधिकारी की ${topic} से जुड़ी मुख्य जिम्मेदारियां क्या हैं?`,
+      (topic, exam) => `${exam} में सेवा के लिए ${topic} की सही समझ क्यों उपयोगी है?`,
+      (topic, exam) => `${exam} से सेवा पाने वाले लोगों पर ${topic} के प्रभाव का एक व्यावहारिक उदाहरण दें।`
+    ],
+    medium: [
+      (topic, exam) => `${exam} के काम में ${topic} से जुड़ी मुख्य चुनौतियां क्या हैं और आप उन्हें प्राथमिकता कैसे देंगे?`,
+      (topic, exam) => `${exam} में ${topic} के नागरिकों, सेवा वितरण या संस्थागत प्रदर्शन पर प्रभाव का आकलन आप कैसे करेंगे?`,
+      (topic, exam) => `${topic} से जुड़ी एक वास्तविक ${exam} परिस्थिति बताएं। आप कौन से कदम उठाएंगे और क्यों?`,
+      (topic, exam) => `${exam} के अधिकारी ${topic} पर काम करते समय नीति, नियम और स्थानीय जरूरतों में संतुलन कैसे बनाएंगे?`
+    ],
+    hard: [
+      (topic, exam) => `${exam} अधिकारी के रूप में ${topic} से जुड़े जटिल मामले के लिए प्रमाण-आधारित उपाय बनाएं, जिसमें सुरक्षा उपाय और मापने योग्य परिणाम हों।`,
+      (topic, exam) => `${exam} में ${topic} के प्रमुख लाभ और सीमाओं का आलोचनात्मक मूल्यांकन करें। प्रभावित लोगों को अपना निर्णय कैसे समझाएंगे?`,
+      (topic, exam) => `${topic} पर प्रस्तावित कदम के लिए धन सीमित है और अन्य जनहित आवश्यकताएं भी हैं। ${exam} में प्राथमिकता, क्रियान्वयन और समीक्षा कैसे करेंगे?`,
+      (topic, exam) => `${exam} में ${topic} से जुड़े नैतिक द्वंद्व को कानून, निष्पक्षता और जनविश्वास बनाए रखते हुए कैसे सुलझाएंगे?`
+    ]
+  }
+};
+
+const GUIDANCE_TEMPLATES = {
+  en: 'Address {topic} accurately, relate it to the {exam} role, explain practical steps, and consider fairness and public impact.',
+  te: '{topic}ను ఖచ్చితంగా వివరించి, {exam} బాధ్యతలకు అనుసంధానించండి. ఆచరణాత్మక చర్యలు, న్యాయం మరియు ప్రజలపై ప్రభావాన్ని పరిగణించండి.',
+  hi: '{topic} को सही ढंग से समझाएं, इसे {exam} की भूमिका से जोड़ें और व्यावहारिक कदम, निष्पक्षता तथा जनहित पर विचार करें।'
+};
+
+export function createDynamicOfflineQuestions(categoriesData = CATEGORIES_DATA) {
+  return Object.entries(categoriesData).flatMap(([language, categories]) =>
+    categories.flatMap((category) => {
+      const topics = category.sampleTopics || [];
+      return Object.entries(QUESTION_TEMPLATES[language]).flatMap(([difficulty, templates]) =>
+        topics.flatMap((topic, topicIndex) =>
+          templates.map((createQuestion, templateIndex) => {
+            const exam = `${category.name} (${category.fullName})`;
+            const explanation = GUIDANCE_TEMPLATES[language]
+              .replace('{topic}', topic)
+              .replace('{exam}', category.name);
+            return {
+              id: `dynamic-${category.id}-${difficulty}-${language}-${topicIndex}-${templateIndex}`,
+              category: category.id,
+              difficulty,
+              language,
+              question: createQuestion(topic, exam),
+              explanation,
+              createdAt: '2026-01-01T00:00:00.000Z',
+              updatedAt: '2026-01-01T00:00:00.000Z'
+            };
+          })
+        )
+      );
+    })
+  );
+}
+
+export const QUESTION_BANK = [
+  ...INITIAL_QUESTIONS,
+  ...createDynamicOfflineQuestions()
 ];

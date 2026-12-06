@@ -11,7 +11,18 @@ export default function Footer({ isOnline, onNavigate }) {
       <div className="footer-top">
         {/* Brand Information */}
         <div className="footer-brand">
-          <div className="brand-logo" onClick={() => onNavigate('home')} role="button" tabIndex={0}>
+          <div
+            className="brand-logo"
+            onClick={() => onNavigate('home')}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                onNavigate('home');
+              }
+            }}
+            role="button"
+            tabIndex={0}
+          >
             <div className="logo-icon-wrap">
               <span className="logo-icon-main">⚡</span>
             </div>

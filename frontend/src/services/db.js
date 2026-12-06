@@ -1,23 +1,29 @@
+import { applyPracticeCompletionToProgress, PASSING_SCORE } from './practice';
+
 /**
  * IndexedDB Service for AI Mock Interview Practice
  * Database Name: ai_mock_interview_db
- * Schema Version: 1
+ * Schema Version: 2
  *
  * Object Stores:
  * 1. interviewQuestions: id (keyPath), indexes: category, difficulty, language, category_language, category_diff_lang
  * 2. interviewSessions: id (keyPath), indexes: category, status, startedAt
  * 3. interviewAnswers: id (keyPath), indexes: sessionId, questionId, savedAt
  * 4. userProgress: id (keyPath), indexes: category, updatedAt
+ * 5. certificates: id (keyPath), indexes: sessionId, issuedAt
+ * 6. pendingContacts: id (keyPath), indexes: createdAt
  */
 
 export const DB_NAME = 'ai_mock_interview_db';
-export const DB_VERSION = 1;
+export const DB_VERSION = 2;
 
 export const STORES = {
   QUESTIONS: 'interviewQuestions',
   SESSIONS: 'interviewSessions',
   ANSWERS: 'interviewAnswers',
-  PROGRESS: 'userProgress'
+  PROGRESS: 'userProgress',
+  CERTIFICATES: 'certificates',
+  PENDING_CONTACTS: 'pendingContacts'
 };
 
 /**
@@ -67,6 +73,17 @@ export function openDB() {
         const progressStore = db.createObjectStore(STORES.PROGRESS, { keyPath: 'id' });
         progressStore.createIndex('category', 'category', { unique: false });
         progressStore.createIndex('updatedAt', 'updatedAt', { unique: false });
+      }
+
+      if (!db.objectStoreNames.contains(STORES.CERTIFICATES)) {
+        const certificatesStore = db.createObjectStore(STORES.CERTIFICATES, { keyPath: 'id' });
+        certificatesStore.createIndex('sessionId', 'sessionId', { unique: true });
+        certificatesStore.createIndex('issuedAt', 'issuedAt', { unique: false });
+      }
+
+      if (!db.objectStoreNames.contains(STORES.PENDING_CONTACTS)) {
+        const pendingContactsStore = db.createObjectStore(STORES.PENDING_CONTACTS, { keyPath: 'id' });
+        pendingContactsStore.createIndex('createdAt', 'createdAt', { unique: false });
       }
     };
 
@@ -507,7 +524,7 @@ export async function getUserProgress(category) {
 }
 
 /**
- * Update user progress counters upon completing or starting a session.
+ * Update user progress counters while preserving explicit zero increments.
  * @param {string} category
  * @param {{ sessionIncrement?: number, questionsIncrement?: number }} [delta]
  * @returns {Promise<Object>}
@@ -523,13 +540,114 @@ export async function updateUserProgress(category, delta = {}) {
 
   const updated = {
     ...current,
-    completedSessions: current.completedSessions + (delta.sessionIncrement || 1),
-    totalQuestions: current.totalQuestions + (delta.questionsIncrement || 0),
+    completedSessions: (current.completedSessions || 0) + (delta.sessionIncrement ?? 1),
+    totalQuestions: (current.totalQuestions || 0) + (delta.questionsIncrement ?? 0),
     lastPracticedAt: new Date().toISOString(),
     updatedAt: new Date().toISOString()
   };
 
   return saveUserProgress(updated);
+}
+
+export async function completePracticeSession(session, evaluation, certificate = null) {
+  if (!session?.id || !session.category || !evaluation) {
+    throw new Error('A session, category, and evaluation are required to complete practice.');
+  }
+
+  const storeNames = certificate
+    ? [STORES.SESSIONS, STORES.PROGRESS, STORES.CERTIFICATES]
+    : [STORES.SESSIONS, STORES.PROGRESS];
+  let completed = false;
+
+  await withTransaction(storeNames, 'readwrite', (stores) => {
+    const [sessionsStore, progressStore, certificatesStore] = stores;
+    const sessionRequest = sessionsStore.get(session.id);
+
+    sessionRequest.onsuccess = () => {
+      const existingSession = sessionRequest.result;
+      if (existingSession?.status === 'completed') return;
+
+      const progressRequest = progressStore.get(session.category);
+      progressRequest.onsuccess = () => {
+        const isPassing = evaluation.score >= PASSING_SCORE;
+        const updatedProgress = applyPracticeCompletionToProgress(
+          progressRequest.result,
+          session,
+          evaluation
+        );
+        const completedSession = {
+          ...existingSession,
+          ...session,
+          score: evaluation.score,
+          passed: isPassing,
+          completedAt: session.completedAt || new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        };
+
+        if (certificate && isPassing) {
+          completedSession.certificate = certificate;
+          certificatesStore.put(certificate);
+        }
+        progressStore.put(updatedProgress);
+        sessionsStore.put(completedSession);
+        completed = true;
+      };
+    };
+  });
+
+  return completed;
+}
+
+export async function saveSessionCertificate(session, certificate) {
+  if (!session?.id || !certificate?.id || certificate.sessionId !== session.id) {
+    throw new Error('Session and certificate IDs must match.');
+  }
+
+  await withTransaction([STORES.SESSIONS, STORES.CERTIFICATES], 'readwrite', (stores) => {
+    const [sessionsStore, certificatesStore] = stores;
+    sessionsStore.put({
+      ...session,
+      certificate,
+      updatedAt: new Date().toISOString()
+    });
+    certificatesStore.put(certificate);
+  });
+}
+
+export async function savePendingContact(message) {
+  if (!message?.name || !message.email || !message.message) {
+    throw new Error('Contact message must include a name, email, and message.');
+  }
+
+  const record = {
+    ...message,
+    id: message.id || `contact-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+    createdAt: message.createdAt || new Date().toISOString()
+  };
+  await withTransaction(STORES.PENDING_CONTACTS, 'readwrite', (store) => {
+    store.put(record);
+  });
+  return record;
+}
+
+export async function getPendingContacts() {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORES.PENDING_CONTACTS, 'readonly');
+    const request = tx.objectStore(STORES.PENDING_CONTACTS).getAll();
+    request.onsuccess = () => {
+      db.close();
+      resolve(request.result || []);
+    };
+    request.onerror = () => {
+      db.close();
+      reject(request.error || new Error('Failed to retrieve pending contact messages.'));
+    };
+  });
+}
+
+export async function deletePendingContact(id) {
+  return deleteRecord(STORES.PENDING_CONTACTS, id);
 }
 
 /**

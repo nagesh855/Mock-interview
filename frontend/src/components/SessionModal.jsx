@@ -1,59 +1,116 @@
 import { useState, useEffect } from 'react';
 import { useLanguage } from '../context/useLanguage';
-import { getQuestionsByCategory, saveInterviewSession, updateUserProgress } from '../services/db';
+import { getQuestionsByCategory, getUserProgress, saveInterviewSession } from '../services/db';
+import { selectQuestionsForSession } from '../services/practice';
 
-export default function SessionModal({ sessionConfig, isOnline, onClose, onStartInterview }) {
+export default function SessionModal({
+  sessionConfig,
+  isOnline,
+  questionBankReady,
+  questionBankError,
+  onRetryQuestionBank,
+  onClose,
+  onStartInterview
+}) {
   const { t } = useLanguage();
   const modalT = t.sessionModal;
 
   const [availableQuestionsCount, setAvailableQuestionsCount] = useState(null);
-  const [micStatus, setMicStatus] = useState(() => {
-    if (typeof navigator !== 'undefined' && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-      return 'checking';
-    }
-    return 'unsupported';
-  });
+  const [levelUnlocked, setLevelUnlocked] = useState(false);
+  const [questionLoadError, setQuestionLoadError] = useState(false);
+  const [isStarting, setIsStarting] = useState(false);
+  const [startError, setStartError] = useState('');
 
   useEffect(() => {
     let active = true;
-    if (typeof navigator !== 'undefined' && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-      navigator.mediaDevices
-        .getUserMedia({ audio: true })
-        .then((stream) => {
-          if (active) setMicStatus('ready');
-          stream.getTracks().forEach((track) => track.stop());
-        })
-        .catch(() => {
-          if (active) setMicStatus('prompt_needed');
-        });
+    if (!sessionConfig || !questionBankReady) {
+      return () => {
+        active = false;
+      };
     }
+
+    Promise.all([
+      getQuestionsByCategory(
+        sessionConfig.category.id,
+        sessionConfig.language.id,
+        sessionConfig.difficulty.id
+      ),
+      getUserProgress(sessionConfig.category.id)
+    ])
+      .then(([questions, progress]) => {
+        if (!active) return;
+        setAvailableQuestionsCount(questions.length);
+        setLevelUnlocked((progress?.unlockedLevels || ['easy']).includes(sessionConfig.difficulty.id));
+        setQuestionLoadError(false);
+      })
+      .catch((error) => {
+        console.error('Could not load session readiness from IndexedDB:', error);
+        if (active) {
+          setQuestionLoadError(true);
+          setAvailableQuestionsCount(null);
+        }
+      });
 
     return () => {
       active = false;
     };
-  }, []);
-
-  // Query local IndexedDB for matching offline questions
-  useEffect(() => {
-    let active = true;
-    if (sessionConfig && sessionConfig.category) {
-      getQuestionsByCategory(sessionConfig.category.id, sessionConfig.language.id)
-        .then((questions) => {
-          if (active) setAvailableQuestionsCount(questions.length);
-        })
-        .catch(() => {
-          if (active) setAvailableQuestionsCount(0);
-        });
-    }
-    return () => {
-      active = false;
-    };
-  }, [sessionConfig]);
+  }, [questionBankReady, sessionConfig]);
 
   if (!sessionConfig) return null;
 
   const { category, difficulty, language, duration, questionCount, timestamp } = sessionConfig;
   const formattedTime = new Date(timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const canStart = questionBankReady &&
+    !questionLoadError &&
+    levelUnlocked &&
+    availableQuestionsCount > 0 &&
+    !isStarting;
+
+  const handleStart = async () => {
+    setStartError('');
+    setIsStarting(true);
+    try {
+      const progress = await getUserProgress(category.id);
+      if (!(progress?.unlockedLevels || ['easy']).includes(difficulty.id)) {
+        setLevelUnlocked(false);
+        throw new Error(modalT.lockedLevel);
+      }
+
+      const tierQuestions = await getQuestionsByCategory(category.id, language.id, difficulty.id);
+      const selectedQuestions = selectQuestionsForSession(tierQuestions, {
+        category: category.id,
+        language: language.id,
+        difficulty: difficulty.id,
+        questionCount: questionCount.id
+      });
+      if (!selectedQuestions.length) throw new Error(modalT.noQuestions);
+
+      const sessionId = globalThis.crypto?.randomUUID
+        ? `session-${globalThis.crypto.randomUUID()}`
+        : `session-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const sessionRecord = {
+        id: sessionId,
+        category: category.id,
+        language: language.id,
+        difficulty: difficulty.id,
+        duration: parseInt(duration.id, 10) || 30,
+        questionCount: parseInt(questionCount.id, 10) || 10,
+        questionIds: selectedQuestions.map((question) => question.id),
+        candidateName: sessionConfig.candidateName || '',
+        startedAt: new Date().toISOString(),
+        completedAt: null,
+        status: 'initiated'
+      };
+
+      await saveInterviewSession(sessionRecord);
+      if (!onStartInterview) throw new Error('The practice session could not be opened.');
+      onStartInterview(sessionRecord);
+    } catch (error) {
+      console.error('Could not start practice session:', error);
+      setStartError(error.message || modalT.questionLoadError);
+      setIsStarting(false);
+    }
+  };
 
   return (
     <div className="modal-backdrop" onClick={onClose} role="dialog" aria-modal="true">
@@ -127,18 +184,10 @@ export default function SessionModal({ sessionConfig, isOnline, onClose, onStart
               </div>
 
               <div className="check-item">
-                <span className="check-icon">
-                  {micStatus === 'ready' ? '🟢' : micStatus === 'checking' ? '🟡' : '🟠'}
-                </span>
+                <span className="check-icon">🟢</span>
                 <div className="check-detail">
                   <span className="check-name">{modalT.micStatus}</span>
-                  <span className="check-status">
-                    {micStatus === 'ready'
-                      ? modalT.micReady
-                      : micStatus === 'checking'
-                      ? modalT.micChecking
-                      : modalT.micPrompt}
-                  </span>
+                  <span className="check-status">{modalT.micReady}</span>
                 </div>
               </div>
 
@@ -155,14 +204,39 @@ export default function SessionModal({ sessionConfig, isOnline, onClose, onStart
                 <div className="check-detail">
                   <span className="check-name">Offline Database (IndexedDB)</span>
                   <span className="check-status">
-                    {availableQuestionsCount !== null
-                      ? `${availableQuestionsCount} offline questions ready in ${language.name}`
-                      : 'Connecting to local storage...'}
+                    {!questionBankReady
+                      ? questionBankError ? modalT.bankError : modalT.bankLoading
+                      : questionLoadError
+                        ? modalT.questionLoadError
+                        : availableQuestionsCount === 0
+                          ? modalT.noQuestions
+                          : availableQuestionsCount !== null
+                            ? `${availableQuestionsCount} ${modalT.questionsReady} (${language.name})`
+                            : modalT.bankLoading}
                   </span>
                 </div>
               </div>
             </div>
           </div>
+
+          {!levelUnlocked && (
+            <div className="validation-error-banner" role="alert">{modalT.lockedLevel}</div>
+          )}
+          {availableQuestionsCount !== null && availableQuestionsCount > 0 &&
+            availableQuestionsCount < (parseInt(questionCount.id, 10) || 10) && (
+              <div className="offline-notice-box" role="status">
+                {modalT.fewerQuestions.replace('{count}', availableQuestionsCount)}
+              </div>
+            )}
+          {questionBankError && (
+            <div className="validation-error-banner" role="alert">
+              {modalT.bankError}{' '}
+              <button type="button" className="btn-link" onClick={onRetryQuestionBank}>
+                {modalT.retry}
+              </button>
+            </div>
+          )}
+          {startError && <div className="validation-error-banner" role="alert">{startError}</div>}
 
           {/* Transparent Architecture Notice */}
           <div className="backend-readiness-notice">
@@ -180,40 +254,10 @@ export default function SessionModal({ sessionConfig, isOnline, onClose, onStart
           <button
             type="button"
             className="btn btn-primary"
-            onClick={async () => {
-              const sessionId = `session-${Date.now()}`;
-              const sessionRecord = {
-                id: sessionId,
-                category: category.id,
-                language: language.id,
-                difficulty: difficulty.id,
-                duration: parseInt(duration.id, 10) || 30,
-                questionCount: parseInt(questionCount.id, 10) || 10,
-                startedAt: new Date().toISOString(),
-                completedAt: null,
-                status: 'initiated'
-              };
-              try {
-                await saveInterviewSession(sessionRecord);
-                await updateUserProgress(category.id, {
-                  sessionIncrement: 1,
-                  questionsIncrement: 0
-                });
-              } catch (e) {
-                console.warn('Could not persist session to IndexedDB:', e);
-              }
-
-              if (onStartInterview) {
-                onStartInterview(sessionRecord);
-              } else {
-                alert(
-                  `${modalT.alertMsg}\n\nExam: ${category.name} (${category.fullName})\nDifficulty: ${difficulty.level}\nLanguage: ${language.name} (${language.nativeName})\nDuration: ${duration.label} (${questionCount.label})\nSession ID: ${sessionId} (Saved to local IndexedDB)`
-                );
-                onClose();
-              }
-            }}
+            onClick={handleStart}
+            disabled={!canStart}
           >
-            {modalT.btnConfirm}
+            {isStarting ? modalT.bankLoading : modalT.btnConfirm}
           </button>
         </div>
       </div>

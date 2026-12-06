@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useLanguage } from '../context/useLanguage';
 import { getInterviewHistory, getInterviewAnswers, getQuestionsByCategory } from '../services/db';
+import { createCertificateDownload } from '../services/certificates';
 
 export default function InterviewHistory({ onClose, onStartNew }) {
   const { t } = useLanguage();
@@ -15,6 +16,7 @@ export default function InterviewHistory({ onClose, onStartNew }) {
     status: 'Status',
     duration: 'Duration',
     viewDetails: 'Review Answers',
+    btnDownloadCertificate: 'Certificate',
     completed: 'Completed',
     initiated: 'Incomplete / Initiated',
     btnStart: 'Start Practice Session',
@@ -169,6 +171,9 @@ export default function InterviewHistory({ onClose, onStartNew }) {
                       minute: '2-digit'
                     });
                     const isComp = rec.status === 'completed';
+                    const certificateDownload = rec.certificate
+                      ? createCertificateDownload(rec.certificate)
+                      : null;
                     return (
                       <tr key={rec.id}>
                         <td>{formattedDate}</td>
@@ -184,13 +189,24 @@ export default function InterviewHistory({ onClose, onStartNew }) {
                           </span>
                         </td>
                         <td>
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-outline"
-                            onClick={() => handleOpenSessionDetails(rec)}
-                          >
-                            {histT.viewDetails}
-                          </button>
+                          <div className="history-action-buttons">
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-outline"
+                              onClick={() => handleOpenSessionDetails(rec)}
+                            >
+                              {histT.viewDetails}
+                            </button>
+                            {certificateDownload && (
+                              <a
+                                className="btn btn-sm btn-outline"
+                                href={certificateDownload.href}
+                                download={certificateDownload.fileName}
+                              >
+                                {histT.btnDownloadCertificate}
+                              </a>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     );

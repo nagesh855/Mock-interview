@@ -3,7 +3,7 @@ import { LanguageProvider } from './context/LanguageProvider';
 import { useLanguage } from './context/useLanguage';
 import { useAuth } from './context/AuthContext';
 import { initAndSeedQuestions, getInterviewSession } from './services/db';
-import { INITIAL_QUESTIONS } from './data/initialQuestions';
+import { QUESTION_BANK } from './data/initialQuestions';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import InterviewConfigurator from './components/InterviewConfigurator';
@@ -28,13 +28,14 @@ import AdminDashboard from './pages/AdminDashboard';
 import NotFound from './pages/NotFound';
 import useTheme from './hooks/useTheme';
 
+const seedQuestionBank = () => initAndSeedQuestions(QUESTION_BANK);
 
 function AppContent() {
   const { language, languages, t } = useLanguage();
   const { user, login, logout } = useAuth();
 
   const [selectedCategory, setSelectedCategory] = useState('upsc');
-  const [selectedDifficulty, setSelectedDifficulty] = useState('medium');
+  const [selectedDifficulty, setSelectedDifficulty] = useState('easy');
   const [selectedDuration, setSelectedDuration] = useState('30');
   const [selectedQuestionCount, setSelectedQuestionCount] = useState('10');
   const [isOnline, setIsOnline] = useState(
@@ -47,6 +48,8 @@ function AppContent() {
   const [showHistoryModal, setShowHistoryModal] = useState(false);
   const [activeSection, setActiveSection] = useState('home');
   const [toast, setToast] = useState('');
+  const [questionBankReady, setQuestionBankReady] = useState(false);
+  const [questionBankError, setQuestionBankError] = useState('');
 
   // state variables declare ayyaake useTheme pilavali
   const sectionTheme = {
@@ -72,6 +75,21 @@ useTheme(
     }, 4000);
   }, []);
 
+  const initializeQuestionBank = useCallback(async () => {
+    try {
+      const result = await seedQuestionBank();
+      if (result.insertedCount > 0) {
+        console.info(`IndexedDB: Seeded ${result.insertedCount} offline practice questions.`);
+      }
+      setQuestionBankReady(true);
+      setQuestionBankError('');
+    } catch (error) {
+      console.error('IndexedDB question bank initialization failed:', error);
+      setQuestionBankError(error.message);
+      setQuestionBankReady(false);
+    }
+  }, []);
+
   // Track language changes to display toast
   const isInitialMount = useRef(true);
   useEffect(() => {
@@ -84,19 +102,33 @@ useTheme(
   }, [language, languages, showToast, t]);
 
   // Initialize and seed native IndexedDB for offline capability
-  // And recover any unfinished session from IndexedDB using active_interview_session_id
   useEffect(() => {
-    initAndSeedQuestions(INITIAL_QUESTIONS)
-      .then((res) => {
-        if (res.insertedCount > 0) {
-          console.info(`IndexedDB: Seeded ${res.insertedCount} offline practice questions.`);
+    let active = true;
+    seedQuestionBank()
+      .then((result) => {
+        if (result.insertedCount > 0) {
+          console.info(`IndexedDB: Seeded ${result.insertedCount} offline practice questions.`);
+        }
+        if (active) {
+          setQuestionBankReady(true);
+          setQuestionBankError('');
         }
       })
-      .catch((err) => {
-        console.warn('IndexedDB initialization failed:', err);
+      .catch((error) => {
+        console.error('IndexedDB question bank initialization failed:', error);
+        if (active) {
+          setQuestionBankError(error.message);
+          setQuestionBankReady(false);
+        }
       });
 
-    // Reload Recovery: Check if user reloaded during an active session
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!questionBankReady) return undefined;
     const savedActiveSessionId = localStorage.getItem('active_interview_session_id');
     if (savedActiveSessionId) {
       getInterviewSession(savedActiveSessionId)
@@ -108,11 +140,13 @@ useTheme(
             localStorage.removeItem('active_interview_session_id');
           }
         })
-        .catch(() => {
-          localStorage.removeItem('active_interview_session_id');
+        .catch((error) => {
+          console.error('Could not restore the saved practice session:', error);
+          showToast('Could not restore the saved practice session. Reload to try again.');
         });
     }
-  }, [showToast]);
+    return undefined;
+  }, [questionBankReady, showToast]);
 
   // Online / Offline window event listeners
   useEffect(() => {
@@ -146,12 +180,17 @@ useTheme(
     setAuthModal({ open: true, mode });
   };
 
+  const handleSelectCategory = (categoryId) => {
+    setSelectedCategory(categoryId);
+    setSelectedDifficulty('easy');
+  };
+
   const handleCloseAuth = () => {
     setAuthModal({ open: false, mode: 'login' });
   };
 
   const handleLaunchSession = (config) => {
-    setSessionConfig(config);
+    setSessionConfig({ ...config, candidateName: user?.full_name || '' });
   };
 
   const handleCloseSessionModal = () => {
@@ -226,7 +265,7 @@ useTheme(
         {/* 3. Interview Configuration Area */}
         <InterviewConfigurator
           selectedCategory={selectedCategory}
-          setSelectedCategory={setSelectedCategory}
+          setSelectedCategory={handleSelectCategory}
           selectedDifficulty={selectedDifficulty}
           setSelectedDifficulty={setSelectedDifficulty}
           selectedDuration={selectedDuration}
@@ -235,12 +274,15 @@ useTheme(
           setSelectedQuestionCount={setSelectedQuestionCount}
           isOnline={isOnline}
           onLaunchSession={handleLaunchSession}
+          questionBankReady={questionBankReady}
+          questionBankError={questionBankError}
+          onRetryQuestionBank={initializeQuestionBank}
         />
 
         {/* 4. Practice Categories (UPSC, APPSC, RRB, SSC CGL, Banking, SI, Constable, Other) */}
         <PracticeCategories
           selectedCategory={selectedCategory}
-          onSelectCategory={setSelectedCategory}
+          onSelectCategory={handleSelectCategory}
           onNavigate={handleNavigate}
         />
 
@@ -283,6 +325,9 @@ useTheme(
         <SessionModal
           sessionConfig={sessionConfig}
           isOnline={isOnline}
+          questionBankReady={questionBankReady}
+          questionBankError={questionBankError}
+          onRetryQuestionBank={initializeQuestionBank}
           onClose={handleCloseSessionModal}
           onStartInterview={handleStartActiveInterview}
         />

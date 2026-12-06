@@ -22,21 +22,20 @@ export default function Faq() {
               <div
                 key={index}
                 className={`faq-accordion-item ${isOpen ? 'is-open' : ''}`}
-                onClick={() => setOpenIndex(isOpen ? -1 : index)}
               >
                 <button
                   type="button"
                   className="faq-question-button"
                   aria-expanded={isOpen}
+                  aria-controls={`faq-answer-${index}`}
+                  onClick={() => setOpenIndex(isOpen ? -1 : index)}
                 >
                   <span className="faq-q-text">{faq.q}</span>
                   <span className="faq-toggle-icon">{isOpen ? '−' : '+'}</span>
                 </button>
-                {isOpen && (
-                  <div className="faq-answer-panel">
-                    <p>{faq.a}</p>
-                  </div>
-                )}
+                <div className="faq-answer-panel" id={`faq-answer-${index}`} hidden={!isOpen}>
+                  <p>{faq.a}</p>
+                </div>
               </div>
             );
           })}
