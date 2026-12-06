@@ -46,6 +46,28 @@ test('session question selection stays within its exam, language, and requested 
   ));
 });
 
+test('medium and hard sessions can select their own questions for every exam', () => {
+  for (const category of CATEGORIES_DATA.en) {
+    for (const difficulty of ['medium', 'hard']) {
+      const session = {
+        category: category.id,
+        language: 'en',
+        difficulty,
+        questionCount: '5'
+      };
+      const questions = selectQuestionsForSession(QUESTION_BANK, session, () => 0.5);
+
+      assert.equal(questions.length, 5, `${category.id}/${difficulty} should have selectable questions`);
+      assert.ok(questions.every(
+        (question) =>
+          question.category === session.category &&
+          question.language === session.language &&
+          question.difficulty === session.difficulty
+      ));
+    }
+  }
+});
+
 test('session question selection recovers the saved question order', () => {
   const original = selectQuestionsForSession(QUESTION_BANK, {
     category: 'banking',
@@ -64,7 +86,7 @@ test('session question selection recovers the saved question order', () => {
   assert.deepEqual(recovered.map((question) => question.id), original.map((question) => question.id));
 });
 
-test('practice scoring and passing unlock only the next level', () => {
+test('all levels stay available while passing is tracked separately', () => {
   const questions = Array.from({ length: 5 }, (_, index) => ({ id: `q-${index}` }));
   const passingAnswers = Object.fromEntries(
     questions.map((question) => [
@@ -78,14 +100,12 @@ test('practice scoring and passing unlock only the next level', () => {
 
   assert.equal(passingEvaluation.score, 100);
   assert.equal(failingEvaluation.score, 0);
-  assert.deepEqual(
-    applyPracticeCompletionToProgress(null, session, passingEvaluation).unlockedLevels,
-    ['easy', 'medium']
-  );
-  assert.deepEqual(
-    applyPracticeCompletionToProgress(null, session, failingEvaluation).unlockedLevels,
-    ['easy']
-  );
+  const passingProgress = applyPracticeCompletionToProgress(null, session, passingEvaluation);
+  const failingProgress = applyPracticeCompletionToProgress(null, session, failingEvaluation);
+  assert.deepEqual(passingProgress.unlockedLevels, ['easy', 'medium', 'hard']);
+  assert.deepEqual(failingProgress.unlockedLevels, ['easy', 'medium', 'hard']);
+  assert.deepEqual(passingProgress.passedLevels, ['easy']);
+  assert.deepEqual(failingProgress.passedLevels, []);
 });
 
 test('passing score threshold is applied at the actual score boundary', () => {
@@ -104,12 +124,12 @@ test('passing score threshold is applied at the actual score boundary', () => {
   assert.equal(evaluatePracticeAnswers(questions, answersPassing).score, 62);
   assert.equal(
     applyPracticeCompletionToProgress(null, { category: 'upsc', difficulty: 'easy' },
-      evaluatePracticeAnswers(questions, answersBelowPassing)).unlockedLevels.includes('medium'),
+      evaluatePracticeAnswers(questions, answersBelowPassing)).passedLevels.includes('easy'),
     false
   );
   assert.equal(
     applyPracticeCompletionToProgress(null, { category: 'upsc', difficulty: 'easy' },
-      evaluatePracticeAnswers(questions, answersPassing)).unlockedLevels.includes('medium'),
+      evaluatePracticeAnswers(questions, answersPassing)).passedLevels.includes('easy'),
     true
   );
 });

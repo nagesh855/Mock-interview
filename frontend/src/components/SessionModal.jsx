@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useLanguage } from '../context/useLanguage';
-import { getQuestionsByCategory, getUserProgress, saveInterviewSession } from '../services/db';
+import { getQuestionsByCategory, saveInterviewSession } from '../services/db';
 import { selectQuestionsForSession } from '../services/practice';
 
 export default function SessionModal({
@@ -16,7 +16,6 @@ export default function SessionModal({
   const modalT = t.sessionModal;
 
   const [availableQuestionsCount, setAvailableQuestionsCount] = useState(null);
-  const [levelUnlocked, setLevelUnlocked] = useState(false);
   const [questionLoadError, setQuestionLoadError] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
   const [startError, setStartError] = useState('');
@@ -29,18 +28,14 @@ export default function SessionModal({
       };
     }
 
-    Promise.all([
-      getQuestionsByCategory(
+    getQuestionsByCategory(
         sessionConfig.category.id,
         sessionConfig.language.id,
         sessionConfig.difficulty.id
-      ),
-      getUserProgress(sessionConfig.category.id)
-    ])
-      .then(([questions, progress]) => {
+      )
+      .then((questions) => {
         if (!active) return;
         setAvailableQuestionsCount(questions.length);
-        setLevelUnlocked((progress?.unlockedLevels || ['easy']).includes(sessionConfig.difficulty.id));
         setQuestionLoadError(false);
       })
       .catch((error) => {
@@ -62,7 +57,6 @@ export default function SessionModal({
   const formattedTime = new Date(timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   const canStart = questionBankReady &&
     !questionLoadError &&
-    levelUnlocked &&
     availableQuestionsCount > 0 &&
     !isStarting;
 
@@ -70,12 +64,6 @@ export default function SessionModal({
     setStartError('');
     setIsStarting(true);
     try {
-      const progress = await getUserProgress(category.id);
-      if (!(progress?.unlockedLevels || ['easy']).includes(difficulty.id)) {
-        setLevelUnlocked(false);
-        throw new Error(modalT.lockedLevel);
-      }
-
       const tierQuestions = await getQuestionsByCategory(category.id, language.id, difficulty.id);
       const selectedQuestions = selectQuestionsForSession(tierQuestions, {
         category: category.id,
@@ -219,9 +207,6 @@ export default function SessionModal({
             </div>
           </div>
 
-          {!levelUnlocked && (
-            <div className="validation-error-banner" role="alert">{modalT.lockedLevel}</div>
-          )}
           {availableQuestionsCount !== null && availableQuestionsCount > 0 &&
             availableQuestionsCount < (parseInt(questionCount.id, 10) || 10) && (
               <div className="offline-notice-box" role="status">

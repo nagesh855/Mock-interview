@@ -1,6 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useLanguage } from '../context/useLanguage';
-import { getUserProgress } from '../services/db';
 
 export default function InterviewConfigurator({
   selectedCategory,
@@ -19,14 +18,6 @@ export default function InterviewConfigurator({
 }) {
   const { language, setLanguage, languages, categories, difficulties, durations, questionCounts, t } = useLanguage();
   const [validationError, setValidationError] = useState('');
-  const [unlockedLevels, setUnlockedLevels] = useState(['easy']);
-  const [progressLoadedKey, setProgressLoadedKey] = useState('');
-  const [progressLoadFailed, setProgressLoadFailed] = useState(false);
-  const [progressRetry, setProgressRetry] = useState(0);
-  const progressKey = `${selectedCategory}:${progressRetry}`;
-  const progressStatus = progressLoadedKey !== progressKey
-    ? 'loading'
-    : progressLoadFailed ? 'error' : 'ready';
 
   const cfgT = t.configurator;
 
@@ -35,30 +26,6 @@ export default function InterviewConfigurator({
   const currentLangObj = languages.find((l) => l.id === language) || languages[0];
   const currentDurationObj = durations.find((d) => d.id === selectedDuration) || durations[1];
   const currentQuestionObj = questionCounts.find((q) => q.id === selectedQuestionCount) || questionCounts[1];
-
-  useEffect(() => {
-    let active = true;
-    getUserProgress(selectedCategory)
-      .then((progress) => {
-        if (!active) return;
-        const unlocked = progress?.unlockedLevels || ['easy'];
-        setUnlockedLevels(unlocked);
-        setProgressLoadFailed(false);
-        setProgressLoadedKey(progressKey);
-      })
-      .catch((error) => {
-        console.error('Could not load interview level progress:', error);
-        if (active) {
-          setUnlockedLevels(['easy']);
-          setProgressLoadFailed(true);
-          setProgressLoadedKey(progressKey);
-        }
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [progressKey, selectedCategory]);
 
   const handleReset = () => {
     setSelectedCategory(categories[0].id);
@@ -70,7 +37,7 @@ export default function InterviewConfigurator({
   };
 
   const handleStartInterview = () => {
-    if (progressStatus !== 'ready' || !questionBankReady) return;
+    if (!questionBankReady) return;
     if (!selectedCategory || !selectedDifficulty || !language || !selectedDuration || !selectedQuestionCount) {
       setValidationError(cfgT.validationError);
       return;
@@ -149,16 +116,14 @@ export default function InterviewConfigurator({
           <div className="difficulties-grid-3">
             {difficulties.map((diff) => {
               const isSelected = diff.id === selectedDifficulty;
-              const isUnlocked = unlockedLevels.includes(diff.id);
               return (
                 <button
                   type="button"
                   key={diff.id}
-                  className={`difficulty-item-card ${isSelected ? 'active' : ''} ${!isUnlocked ? 'locked' : ''}`}
+                  className={`difficulty-item-card ${isSelected ? 'active' : ''}`}
                   onClick={() => setSelectedDifficulty(diff.id)}
-                  disabled={!isUnlocked || progressStatus !== 'ready'}
                   aria-pressed={isSelected}
-                  aria-label={!isUnlocked ? `${diff.level}: ${cfgT.lockedLevel}` : diff.level}
+                  aria-label={diff.level}
                   style={{ '--diff-color': diff.color }}
                 >
                   <div className="diff-header">
@@ -169,7 +134,6 @@ export default function InterviewConfigurator({
                   </div>
                   <p className="diff-desc">{diff.description}</p>
                   {isSelected && <span className="diff-selected-pill">{cfgT.activeTierBadge}</span>}
-                  {!isUnlocked && <span className="diff-desc">{cfgT.lockedLevel}</span>}
                 </button>
               );
             })}
@@ -268,15 +232,6 @@ export default function InterviewConfigurator({
           </div>
         )}
 
-        {progressStatus === 'loading' && <p role="status">{cfgT.progressLoading}</p>}
-        {progressStatus === 'error' && (
-          <div className="validation-error-banner" role="alert">
-            {cfgT.progressError}{' '}
-            <button type="button" className="btn-link" onClick={() => setProgressRetry((value) => value + 1)}>
-              {cfgT.retry}
-            </button>
-          </div>
-        )}
         {!questionBankReady && (
           <div className={questionBankError ? 'validation-error-banner' : 'offline-notice-box'} role={questionBankError ? 'alert' : 'status'}>
             {questionBankError ? cfgT.bankError : cfgT.bankLoading}{' '}
@@ -316,7 +271,7 @@ export default function InterviewConfigurator({
               type="button"
               className="btn btn-primary btn-large"
               onClick={handleStartInterview}
-              disabled={!questionBankReady || progressStatus !== 'ready'}
+              disabled={!questionBankReady}
             >
               🚀 {cfgT.btnStart}
             </button>

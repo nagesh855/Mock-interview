@@ -49,11 +49,6 @@ export function evaluatePracticeAnswers(questions, answers = {}) {
   };
 }
 
-export function getNextDifficulty(difficulty) {
-  const index = DIFFICULTY_LEVELS.indexOf(difficulty);
-  return index >= 0 ? DIFFICULTY_LEVELS[index + 1] || null : null;
-}
-
 export function applyPracticeCompletionToProgress(progress, session, evaluation) {
   const current = progress || {
     id: session.category,
@@ -61,17 +56,18 @@ export function applyPracticeCompletionToProgress(progress, session, evaluation)
     completedSessions: 0,
     totalQuestions: 0,
     passedLevels: [],
-    unlockedLevels: ['easy'],
+    unlockedLevels: DIFFICULTY_LEVELS,
     lastPracticedAt: null
   };
   const passedLevels = new Set(current.passedLevels || []);
-  const unlockedLevels = new Set(current.unlockedLevels || ['easy']);
+  const unlockedLevels = new Set([
+    ...DIFFICULTY_LEVELS,
+    ...(current.unlockedLevels || [])
+  ]);
   const passed = evaluation.score >= PASSING_SCORE;
 
   if (passed) {
     passedLevels.add(session.difficulty);
-    const nextLevel = getNextDifficulty(session.difficulty);
-    if (nextLevel) unlockedLevels.add(nextLevel);
   }
 
   return {
