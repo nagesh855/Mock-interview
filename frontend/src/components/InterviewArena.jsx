@@ -14,6 +14,7 @@ import {
   PASSING_SCORE,
   selectQuestionsForSession
 } from '../services/practice';
+import { requestGeminiFeedback } from '../services/ai';
 
 export default function InterviewArena({ session, onComplete, onExit }) {
   const { t } = useLanguage();
@@ -61,6 +62,9 @@ export default function InterviewArena({ session, onComplete, onExit }) {
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [fewerNotice, setFewerNotice] = useState('');
   const [finalizeError, setFinalizeError] = useState('');
+  const [feedbackByQuestion, setFeedbackByQuestion] = useState({});
+  const [isRequestingFeedback, setIsRequestingFeedback] = useState(false);
+  const [feedbackError, setFeedbackError] = useState('');
 
   // Wall-clock based countdown timer to survive reloads and background tab throttling
   const [timeRemaining, setTimeRemaining] = useState(0);
@@ -69,6 +73,7 @@ export default function InterviewArena({ session, onComplete, onExit }) {
   const deadlineRef = useRef(null);
   const finalizeSessionRef = useRef(null);
   const isFinalizingRef = useRef(false);
+  const feedbackRequestIdsRef = useRef({});
 
   // 1. Load questions and recover saved answers
   useEffect(() => {
@@ -274,10 +279,18 @@ export default function InterviewArena({ session, onComplete, onExit }) {
     const currentQ = questions[currentIndex];
     if (!currentQ) return;
 
+    feedbackRequestIdsRef.current[currentQ.id] = (feedbackRequestIdsRef.current[currentQ.id] || 0) + 1;
     setAnswers((prev) => ({
       ...prev,
       [currentQ.id]: newText
     }));
+    setFeedbackByQuestion((prev) => {
+      if (!(currentQ.id in prev)) return prev;
+      const next = { ...prev };
+      delete next[currentQ.id];
+      return next;
+    });
+    setFeedbackError('');
 
     if (autoSaveTimeoutRef.current) {
       clearTimeout(autoSaveTimeoutRef.current);
@@ -341,7 +354,33 @@ export default function InterviewArena({ session, onComplete, onExit }) {
 
   const currentQuestion = questions[currentIndex];
   const currentAnswer = (currentQuestion && answers[currentQuestion.id]) || '';
+  const currentFeedback = currentQuestion && feedbackByQuestion[currentQuestion.id];
   const progressPercent = Math.round(((currentIndex + 1) / questions.length) * 100);
+
+  const handleRequestFeedback = async () => {
+    if (!currentQuestion || !currentAnswer.trim()) return;
+
+    const requestId = (feedbackRequestIdsRef.current[currentQuestion.id] || 0) + 1;
+    feedbackRequestIdsRef.current[currentQuestion.id] = requestId;
+    setIsRequestingFeedback(true);
+    setFeedbackError('');
+    try {
+      const feedback = await requestGeminiFeedback({
+        question: currentQuestion.question,
+        answer: currentAnswer,
+        category: session.category,
+        difficulty: session.difficulty,
+        language: currentQuestion.language
+      });
+      if (feedbackRequestIdsRef.current[currentQuestion.id] === requestId) {
+        setFeedbackByQuestion((prev) => ({ ...prev, [currentQuestion.id]: feedback }));
+      }
+    } catch (error) {
+      setFeedbackError(error.message);
+    } finally {
+      setIsRequestingFeedback(false);
+    }
+  };
 
   return (
     <div className="arena-container" role="region" aria-label="Mock Interview Arena">
@@ -483,6 +522,25 @@ export default function InterviewArena({ session, onComplete, onExit }) {
               placeholder={arenaT.typeAnswerPlaceholder}
               aria-label="Your response"
             />
+
+            <div className="ai-feedback-controls">
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={handleRequestFeedback}
+                disabled={!currentAnswer.trim() || isRequestingFeedback}
+              >
+                {isRequestingFeedback ? arenaT.aiFeedbackLoading : arenaT.aiFeedbackButton}
+              </button>
+              <span>{arenaT.aiFeedbackPrivacy}</span>
+            </div>
+            {feedbackError && <p className="ai-feedback-error" role="alert">{feedbackError}</p>}
+            {currentFeedback && (
+              <section className="ai-feedback-panel" aria-live="polite">
+                <h4>{arenaT.aiFeedbackTitle}</h4>
+                <p>{currentFeedback}</p>
+              </section>
+            )}
 
             {/* Bottom Actions */}
             <div className="arena-actions-footer">

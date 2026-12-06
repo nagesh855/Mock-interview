@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     DATABASE_URL: str = "sqlite:///./mock_interview.db"
     CORS_ORIGINS: Union[List[str], str] = ["http://localhost:5173", "http://localhost:3000", "*"]
     ENVIRONMENT: str = "development"
+    GEMINI_API_KEY: str = ""
+    GEMINI_MODEL: str = "gemini-3.5-flash-lite"
 
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod

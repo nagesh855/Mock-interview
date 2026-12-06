@@ -99,9 +99,40 @@ The frontend provides a separate administrator sign-in page at `/admin/login`. I
 }
 ```
 
+### 3. Gemini AI Interview Mentor
+
+The student dashboard links to `/ai-assistant`. The page requires an authenticated user and stores that user's recent chat history in browser storage. The API key remains on the backend; chat requests carry the JWT bearer token.
+
+#### `POST /api/v1/ai/chat`
+- **Auth:** Bearer Token (active user)
+- **Rate limit:** 10 AI requests per client IP per minute, shared with answer feedback
+- **Request Body:** `message` is 1–4000 characters; optional `history` contains up to 10 `{role, content}` messages, with roles limited to `user` or `assistant`. Combined context is limited to 16000 characters.
+```json
+{
+  "message": "Explain JavaScript closures with a practical example.",
+  "history": [
+    {"role": "user", "content": "I am preparing for a JavaScript interview."},
+    {"role": "assistant", "content": "Which JavaScript topic would you like to practice?"}
+  ]
+}
+```
+- **Response `200 OK`:**
+```json
+{
+  "reply": "A closure is a function that keeps access to variables from its lexical scope...",
+  "model": "gemini-3.5-flash-lite"
+}
+```
+- **Errors:** `401` missing/invalid login; `422` invalid or oversized request; `429` rate limit; `503` missing API key or Gemini unavailable; `502` upstream rejection; `504` timeout.
+
+#### `POST /api/v1/ai/feedback`
+- **Auth:** None (public interview sessions remain usable); rate limited
+- **Request:** Interview question, answer, category, difficulty, and language (`en`, `te`, or `hi`).
+- **Response:** `{ "feedback": "...", "model": "gemini-3.5-flash-lite" }`
+
 ---
 
-### 3. User Profile & Avatar Upload
+### 4. User Profile & Avatar Upload
 
 #### `GET /api/v1/users/me`
 - **Auth:** Bearer Token
@@ -153,7 +184,7 @@ The frontend provides a separate administrator sign-in page at `/admin/login`. I
 
 ---
 
-### 4. Categories & Question Bank
+### 5. Categories & Question Bank
 
 #### `GET /api/v1/categories/`
 - **Auth:** None (Public)
@@ -203,7 +234,7 @@ The frontend provides a separate administrator sign-in page at `/admin/login`. I
 
 ---
 
-### 5. Mock Interview Flow (Easy $\rightarrow$ Medium $\rightarrow$ Hard)
+### 6. Mock Interview Flow (Easy $\rightarrow$ Medium $\rightarrow$ Hard)
 
 #### `POST /api/v1/interviews/start`
 - **Auth:** Bearer Token
@@ -256,7 +287,7 @@ The frontend provides a separate administrator sign-in page at `/admin/login`. I
 
 ---
 
-### 6. Certificates & PDF Download
+### 7. Certificates & PDF Download
 
 #### `GET /api/v1/certificates/my`
 - **Auth:** Bearer Token
@@ -282,7 +313,7 @@ The frontend provides a separate administrator sign-in page at `/admin/login`. I
 
 ---
 
-### 7. Public Content & Admin Endpoints
+### 8. Public Content & Admin Endpoints
 
 - `GET /api/v1/faqs/` — List active FAQs.
 - `GET /api/v1/testimonials/` — List approved testimonials.
@@ -319,7 +350,7 @@ The browser's offline interview question bank is seeded locally in IndexedDB. Ad
 
 ---
 
-### 8. Games, Quizzes, Puzzles & Chess Challenges
+### 9. Games, Quizzes, Puzzles & Chess Challenges
 
 #### `GET /api/v1/games/`
 - **Auth:** None / Bearer Token
@@ -396,7 +427,7 @@ The browser's offline interview question bank is seeded locally in IndexedDB. Ad
 
 ---
 
-### 9. Offline IndexedDB Sync
+### 10. Offline IndexedDB Sync
 
 #### `POST /api/v1/sync/push`
 - **Auth:** Bearer Token
