@@ -97,7 +97,7 @@ App: http://localhost:5173
 
 To enable the AI Interview Mentor, put your Google Gemini API key in
 `BACKEND/.env` as `GEMINI_API_KEY="your-key"` and restart the backend.
-`GEMINI_MODEL` defaults to `gemini-2.5-flash`. Students sign in, open their
+`GEMINI_MODEL` defaults to `gemini-3.5-flash-lite`. Students sign in, open their
 dashboard, then select **AI Assistant**. The authenticated chat endpoint is
 `POST /api/v1/ai/chat`; interview-answer feedback is available at
 `POST /api/v1/ai/feedback`. Conversation history is kept in the user's browser.

@@ -120,7 +120,7 @@ The student dashboard links to `/ai-assistant`. The page requires an authenticat
 ```json
 {
   "reply": "A closure is a function that keeps access to variables from its lexical scope...",
-  "model": "gemini-2.5-flash"
+  "model": "gemini-3.5-flash-lite"
 }
 ```
 - **Errors:** `401` missing/invalid login; `422` invalid or oversized request; `429` rate limit; `503` missing API key or Gemini unavailable; `502` upstream rejection; `504` timeout.
@@ -128,7 +128,7 @@ The student dashboard links to `/ai-assistant`. The page requires an authenticat
 #### `POST /api/v1/ai/feedback`
 - **Auth:** None (public interview sessions remain usable); rate limited
 - **Request:** Interview question, answer, category, difficulty, and language (`en`, `te`, or `hi`).
-- **Response:** `{ "feedback": "...", "model": "gemini-2.5-flash" }`
+- **Response:** `{ "feedback": "...", "model": "gemini-3.5-flash-lite" }`
 
 ---
 
