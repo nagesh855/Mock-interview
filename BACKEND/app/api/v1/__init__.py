@@ -14,6 +14,7 @@ from app.api.v1 import (
     admin,
     games,
     sync,
+    ai_assistant,
 )
 
 api_router = APIRouter()
@@ -31,3 +32,4 @@ api_router.include_router(contact.router, prefix="/contact", tags=["Contact"])
 api_router.include_router(admin.router, prefix="/admin", tags=["Admin"])
 api_router.include_router(games.router, prefix="/games", tags=["Games"])
 api_router.include_router(sync.router, prefix="/sync", tags=["Sync"])
+api_router.include_router(ai_assistant.router, prefix="/ai", tags=["AI Assistant"])

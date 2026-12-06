@@ -1,4 +1,4 @@
-"""In-memory sliding window rate limiter for auth endpoints."""
+"""In-memory sliding window rate limiter for authentication and AI endpoints."""
 import time
 from typing import Dict, List
 from fastapi import Request, HTTPException, status
@@ -35,3 +35,8 @@ def rate_limit_auth(request: Request):
     """FastAPI dependency to rate limit sensitive authentication routes."""
     client_ip = request.client.host if request.client else "127.0.0.1"
     rate_limiter.check(key=f"auth:{client_ip}", max_requests=15, window_seconds=60)
+
+def rate_limit_ai(request: Request):
+    """Limit billable AI requests per client IP."""
+    client_ip = request.client.host if request.client else "127.0.0.1"
+    rate_limiter.check(key=f"ai:{client_ip}", max_requests=10, window_seconds=60)

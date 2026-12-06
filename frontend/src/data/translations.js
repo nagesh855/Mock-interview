@@ -354,7 +354,11 @@ export const TRANSLATIONS = {
       wordCount: 'words',
       answered: 'Answered',
       unanswered: 'Unanswered',
-      active: 'Active'
+      active: 'Active',
+      aiFeedbackButton: 'Get Gemini feedback',
+      aiFeedbackLoading: 'Getting feedback...',
+      aiFeedbackPrivacy: 'Your question and answer will be sent to Google Gemini.',
+      aiFeedbackTitle: 'Gemini interview feedback'
     },
     resultsModal: {
       title: 'Interview Performance & Practice Summary',
@@ -770,7 +774,11 @@ export const TRANSLATIONS = {
       wordCount: 'పదాలు',
       answered: 'సమాధానం ఇచ్చినవి',
       unanswered: 'సమాధానం ఇవ్వనివి',
-      active: 'ప్రస్తుత ప్రశ్న'
+      active: 'ప్రస్తుత ప్రశ్న',
+      aiFeedbackButton: 'Gemini సూచనలు పొందండి',
+      aiFeedbackLoading: 'సూచనలు పొందుతోంది...',
+      aiFeedbackPrivacy: 'మీ ప్రశ్న మరియు సమాధానం Google Geminiకి పంపబడతాయి.',
+      aiFeedbackTitle: 'Gemini ఇంటర్వ్యూ సూచనలు'
     },
     resultsModal: {
       title: 'ఇంటర్వ్యూ సాధన ఫలితాల సారాంశం',
@@ -1186,7 +1194,11 @@ export const TRANSLATIONS = {
       wordCount: 'शब्द',
       answered: 'उत्तर दिया गया',
       unanswered: 'अनुत्तरित',
-      active: 'सक्रिय प्रश्न'
+      active: 'सक्रिय प्रश्न',
+      aiFeedbackButton: 'Gemini सुझाव लें',
+      aiFeedbackLoading: 'सुझाव प्राप्त हो रहे हैं...',
+      aiFeedbackPrivacy: 'आपका प्रश्न और उत्तर Google Gemini को भेजा जाएगा।',
+      aiFeedbackTitle: 'Gemini साक्षात्कार सुझाव'
     },
     resultsModal: {
       title: 'साक्षात्कार अभ्यास प्रदर्शन सारांश',

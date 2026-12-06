@@ -4,7 +4,7 @@
 
 An **offline-first** web application where students practice mock interviews for competitive exams
 (UPSC, APPSC, RBI, SSB, SSC CGL, SI, Constable, DSC and more) in a **game-like** way — Easy → Medium → Hard —
-and earn certificates. No paid cloud AI. Works without internet.
+and earn certificates. Core practice works offline; optional Gemini feedback requires an API key and internet access.
 
 *(తెలుగు: ఇది ఇంటర్నెట్ లేకుండా కూడా పని చేసే Mock Interview ప్రాక్టీస్ యాప్. పూర్తి ప్లాన్ కోసం `docs/PLAN_TELUGU.md` చదవండి.)*
 
@@ -37,7 +37,7 @@ and earn certificates. No paid cloud AI. Works without internet.
 | Frontend | React + Vite, React Router, Axios, PWA (service worker), IndexedDB |
 | Backend | Python, FastAPI, SQLAlchemy |
 | Database | SQLite (local, offline) |
-| AI service | Offline rule-based question engine + deterministic scoring (60% content / 40% delivery); optional Vosk/sherpa-onnx speech-to-text |
+| AI service | Offline question engine and deterministic scoring; optional Gemini interview feedback |
 | Video call | WebRTC (peer-to-peer) + FastAPI WebSocket signaling |
 | Images | Cloudinary (online, optional) with local-folder fallback (offline) |
 | Auth | JWT, roles: `student`, `admin` |
@@ -95,6 +95,11 @@ npm run dev
 ```
 App: http://localhost:5173
 
+To enable Gemini feedback, add `GEMINI_API_KEY` to `BACKEND/.env` (the key is
+used only by the backend) and restart the backend. `GEMINI_MODEL` defaults to
+`gemini-2.5-flash`. Candidate answers are sent to Google only when the user
+requests AI feedback; offline practice remains available without a key.
+
 ### Offline demo in class
 Run the backend on one laptop connected to the class Wi-Fi/hotspot (no internet needed), start the frontend with
 `npm run dev -- --host`, and open `http://<laptop-ip>:5173` on other devices. Peer-to-peer video works on the same network.
@@ -127,8 +132,9 @@ Full beginner guide (Telugu): [`docs/GITHUB_GUIDE_TELUGU.md`](docs/GITHUB_GUIDE_
 ---
 
 ## 🔒 Privacy & Offline Principles
-- No paid cloud AI; scoring is deterministic and explainable (weights documented in `docs/scoring.md`)
-- All data stays in local SQLite; Cloudinary is optional and only used when online
+- Practice scoring is deterministic and explainable (weights documented in `docs/scoring.md`)
+- Practice data stays in local storage; Gemini receives a question and answer only when feedback is explicitly requested
+- Cloudinary is optional and only used when online
 - "Delete my data" option planned for settings
 
 ## 📚 Docs
