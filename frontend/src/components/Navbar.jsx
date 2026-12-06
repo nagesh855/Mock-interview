@@ -158,7 +158,7 @@ export default function Navbar({
           <div className="auth-buttons-group">
             {currentUser ? (
               <>
-                <span className="nav-link">{currentUser.full_name}</span>
+                <span className="nav-link">{currentUser.full_name || currentUser.name}</span>
                 <button type="button" className="btn btn-outline btn-sm" onClick={onLogout}>
                   Sign out
                 </button>
@@ -255,7 +255,7 @@ export default function Navbar({
           <div className="mobile-auth-actions">
             {currentUser ? (
               <>
-                <span className="nav-link">{currentUser.full_name}</span>
+                <span className="nav-link">{currentUser.full_name || currentUser.name}</span>
                 <button
                   type="button"
                   className="btn btn-outline full-width"

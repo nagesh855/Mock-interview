@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useCallback } from 'react';
+import { clearStoredAuth, getStoredToken, getStoredUser } from '../services/auth';
 
 const AuthContext = createContext(null);
 
@@ -6,6 +7,14 @@ const STORAGE_KEY = 'mock_auth_user';
 
 function loadUser() {
   try {
+    const storedUser = getStoredUser();
+    if (storedUser) {
+      return {
+        ...storedUser,
+        name: storedUser.full_name || storedUser.name,
+        token: getStoredToken()
+      };
+    }
     return JSON.parse(localStorage.getItem(STORAGE_KEY)) || null;
   } catch {
     return null;
@@ -15,13 +24,16 @@ function loadUser() {
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(loadUser);
 
-  // user = { name, email, role: 'student' | 'admin', token }
+  // Keep the dashboard's name field while retaining the backend profile shape.
   const login = useCallback((userData) => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(userData));
-    setUser(userData);
+    setUser({
+      ...userData,
+      name: userData.full_name || userData.name
+    });
   }, []);
 
   const logout = useCallback(() => {
+    clearStoredAuth();
     localStorage.removeItem(STORAGE_KEY);
     setUser(null);
   }, []);

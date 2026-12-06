@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { LanguageProvider } from './context/LanguageProvider';
 import { useLanguage } from './context/useLanguage';
+import { useAuth } from './context/AuthContext';
 import { initAndSeedQuestions, getInterviewSession } from './services/db';
-import { getStoredUser, clearStoredAuth } from './services/auth';
 import { INITIAL_QUESTIONS } from './data/initialQuestions';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
@@ -31,6 +31,7 @@ import useTheme from './hooks/useTheme';
 
 function AppContent() {
   const { language, languages, t } = useLanguage();
+  const { user, login, logout } = useAuth();
 
   const [selectedCategory, setSelectedCategory] = useState('upsc');
   const [selectedDifficulty, setSelectedDifficulty] = useState('medium');
@@ -40,7 +41,6 @@ function AppContent() {
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
   const [authModal, setAuthModal] = useState({ open: false, mode: 'login' });
-  const [currentUser, setCurrentUser] = useState(getStoredUser);
   const [sessionConfig, setSessionConfig] = useState(null);
   const [activeSession, setActiveSession] = useState(null);
   const [resultsData, setResultsData] = useState(null);
@@ -206,10 +206,9 @@ useTheme(
       <Navbar
         isOnline={isOnline}
         onOpenAuth={handleOpenAuth}
-        currentUser={currentUser}
+        currentUser={user}
         onLogout={() => {
-          clearStoredAuth();
-          setCurrentUser(null);
+          logout();
           showToast('You have been signed out.');
         }}
         activeSection={activeSection}
@@ -272,9 +271,9 @@ useTheme(
         <AuthModal
           initialMode={authModal.mode}
           onClose={handleCloseAuth}
-          onAuthenticated={(user) => {
-            setCurrentUser(user);
-            showToast(`Signed in as ${user.full_name}.`);
+          onAuthenticated={(auth) => {
+            login({ ...auth.user, token: auth.access_token });
+            showToast(`Signed in as ${auth.user.full_name}.`);
           }}
         />
       )}

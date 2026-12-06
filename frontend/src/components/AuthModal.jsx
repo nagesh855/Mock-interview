@@ -46,7 +46,7 @@ export default function AuthModal({ initialMode = 'login', onClose, onAuthentica
       }
       const auth = await loginUser({ email, password });
       saveStoredAuth(auth, rememberMe);
-      onAuthenticated?.(auth.user);
+      onAuthenticated?.(auth);
       const actionLabel = mode === 'login' ? authT.welcomeBack : authT.accountCreated;
       setAuthSuccessMsg(`${actionLabel} ${auth.user.full_name}.`);
       closeTimeoutRef.current = setTimeout(onClose, 1600);
