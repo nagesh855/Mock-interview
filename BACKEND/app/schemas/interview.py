@@ -46,6 +46,22 @@ class InterviewSessionRead(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
+class AdminInterviewRead(BaseModel):
+    id: int
+    user_id: int
+    user_name: str
+    user_email: str
+    category_id: Optional[int] = None
+    category_name: Optional[str] = None
+    level: str
+    interview_type: str
+    status: str
+    score: Optional[float] = None
+    content_score: Optional[float] = None
+    delivery_score: Optional[float] = None
+    started_at: datetime
+    completed_at: Optional[datetime] = None
+
 class CertificateRead(BaseModel):
     id: int
     certificate_code: str

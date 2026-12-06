@@ -23,8 +23,10 @@ and earn certificates. No paid cloud AI. Works without internet.
 - Detailed report: score, pace, filler words, missed points, "say it better"
 
 **🛠️ Admin**
-- Dashboard & stats · Manage users, categories, questions (add / import)
-- Add games (chess, puzzles, quizzes) per category · FAQs · Testimonials approval · Contact messages
+- Dashboard & live stats · Manage user roles and account access
+- Manage server-side categories and questions · View interview session scores
+- Create and edit games (chess, puzzles, quizzes) per category
+- Manage FAQs · Approve testimonials · Review contact messages
 
 ---
 

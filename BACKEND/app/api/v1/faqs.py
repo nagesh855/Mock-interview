@@ -18,6 +18,14 @@ def get_public_faqs(category: str = None, db: Session = Depends(get_db)):
         query = query.filter(FAQ.category == category)
     return query.order_by(FAQ.order_num.asc()).all()
 
+@router.get("/all", response_model=List[FAQRead])
+def get_all_faqs_admin(
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db)
+):
+    """Admin: List active and inactive FAQs."""
+    return db.query(FAQ).order_by(FAQ.order_num.asc()).all()
+
 @router.post("/", response_model=FAQRead, status_code=status.HTTP_201_CREATED)
 def create_faq(
     faq_in: FAQCreate,

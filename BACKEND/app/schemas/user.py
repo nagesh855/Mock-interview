@@ -1,6 +1,6 @@
 """User schemas."""
 from datetime import datetime
-from typing import Optional, List
+from typing import Literal, Optional, List
 from pydantic import BaseModel, ConfigDict, Field
 
 class UserBase(BaseModel):
@@ -11,6 +11,7 @@ class UserBase(BaseModel):
 
 class UserCreate(UserBase):
     password: str
+    role: Literal["student"] = "student"
 
 class UserLogin(BaseModel):
     email: str = Field(..., pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -20,6 +21,10 @@ class UserUpdate(BaseModel):
     full_name: Optional[str] = None
     phone: Optional[str] = None
     avatar_url: Optional[str] = None
+
+class AdminUserUpdate(BaseModel):
+    role: Optional[Literal["student", "admin"]] = None
+    is_active: Optional[bool] = None
 
 class UserProgressRead(BaseModel):
     category_id: int

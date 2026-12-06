@@ -25,6 +25,7 @@ import { Routes, Route } from 'react-router-dom';
 import ProtectedRoute from './components/ProtectedRoute';
 import Dashboard from './pages/Dashboard';
 import AdminDashboard from './pages/AdminDashboard';
+import AdminSignIn from './pages/AdminSignIn';
 import NotFound from './pages/NotFound';
 import useTheme from './hooks/useTheme';
 
@@ -385,6 +386,7 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+        <Route path="/admin/login" element={<AdminSignIn />} />
         <Route
           path="/admin"
           element={

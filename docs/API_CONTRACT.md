@@ -44,6 +44,8 @@ When any error occurs, the API returns a structured JSON object:
 
 ### 2. Authentication
 
+The frontend provides a separate administrator sign-in page at `/admin/login`. It uses the standard login endpoint, accepts only accounts with the `admin` role, and does not provide administrator registration. The protected `/admin` dashboard redirects unauthenticated or non-admin users to that page.
+
 #### `POST /api/v1/auth/register`
 - **Auth:** None (Public, Rate Limited)
 - **Request Body:**
@@ -174,6 +176,9 @@ When any error occurs, the API returns a structured JSON object:
   }
 ]
 ```
+#### `POST /api/v1/categories/`
+- **Auth:** Bearer Token (`admin` only)
+- **Purpose:** Create a category. Public registrations cannot create or edit categories.
 
 #### `GET /api/v1/questions/`
 - **Auth:** None (Public)
@@ -192,6 +197,9 @@ When any error occurs, the API returns a structured JSON object:
   }
 ]
 ```
+#### `POST /api/v1/questions/`
+- **Auth:** Bearer Token (`admin` only)
+- **Purpose:** Add a question to an existing category.
 
 ---
 
@@ -281,6 +289,33 @@ When any error occurs, the API returns a structured JSON object:
 - `POST /api/v1/testimonials/` — Submit a testimonial review.
 - `POST /api/v1/contact/` — Submit contact enquiry message.
 - `GET /api/v1/admin/stats` — Admin dashboard summary (requires admin Bearer token).
+
+#### Admin Control Panel (all endpoints require an admin Bearer token)
+
+| Method and path | Purpose |
+|---|---|
+| `GET /api/v1/admin/users` | List accounts without password hashes. |
+| `PUT /api/v1/admin/users/{id}` | Change a user's `role` (`student` or `admin`) and/or `is_active`. The current admin and last active admin are protected. |
+| `GET /api/v1/admin/categories` | List active and inactive categories. |
+| `POST /api/v1/admin/categories` | Create a category. |
+| `PUT /api/v1/admin/categories/{id}` | Edit category details or visibility. |
+| `DELETE /api/v1/admin/categories/{id}` | Deactivate a category without deleting its question/interview history. |
+| `GET /api/v1/admin/questions` | List the server-side question catalog. |
+| `POST /api/v1/admin/questions` | Add a question. |
+| `PUT /api/v1/admin/questions/{id}` | Edit a question. |
+| `DELETE /api/v1/admin/questions/{id}` | Delete a question while retaining historical answers. |
+| `GET /api/v1/admin/interviews` | View session summaries and scores (read-only). |
+| `GET /api/v1/admin/games` | List active and inactive games. |
+| `POST /api/v1/admin/games` / `PUT /api/v1/admin/games/{id}` | Create or edit a game. |
+| `DELETE /api/v1/admin/games/{id}` | Delete a game. |
+| `GET /api/v1/faqs/all` | List active and inactive FAQs. |
+| `POST /api/v1/faqs/` / `PUT /api/v1/faqs/{id}` / `DELETE /api/v1/faqs/{id}` | Create, edit, or delete FAQs. |
+| `GET /api/v1/testimonials/all` | List testimonials awaiting moderation and those already published. |
+| `PUT /api/v1/testimonials/{id}/approve?approve=true\|false` | Publish or unpublish a testimonial. |
+| `GET /api/v1/contact/` | List submitted contact messages. |
+| `PUT /api/v1/contact/{id}/read` | Mark a contact message as read. |
+
+The browser's offline interview question bank is seeded locally in IndexedDB. Admin edits to the server-side catalog do not automatically rewrite learners' local question banks.
 
 ---
 

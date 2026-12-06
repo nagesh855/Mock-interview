@@ -14,6 +14,14 @@ class GameBase(BaseModel):
 class GameCreate(GameBase):
     pass
 
+class GameUpdate(BaseModel):
+    category_id: Optional[int] = None
+    title: Optional[str] = Field(default=None, min_length=3, max_length=200)
+    game_type: Optional[str] = Field(default=None, pattern=r"^(quiz|puzzle|chess)$")
+    config_json: Optional[str] = None
+    xp_reward: Optional[int] = Field(default=None, ge=10, le=500)
+    is_active: Optional[bool] = None
+
 class GameRead(GameBase):
     id: int
     created_at: datetime

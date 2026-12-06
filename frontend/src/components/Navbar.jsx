@@ -191,6 +191,11 @@ export default function Navbar({
                 </button>
               </>
             )}
+            {currentUser?.role !== 'admin' && (
+              <Link className="btn btn-outline btn-sm" to="/admin/login">
+                {navT.adminSignIn}
+              </Link>
+            )}
           </div>
 
           {/* Mobile Menu Hamburger */}
@@ -307,6 +312,15 @@ export default function Navbar({
                   {navT.register}
                 </button>
               </>
+            )}
+            {currentUser?.role !== 'admin' && (
+              <Link
+                className="btn btn-outline full-width"
+                to="/admin/login"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                {navT.adminSignIn}
+              </Link>
             )}
           </div>
         </div>

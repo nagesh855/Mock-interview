@@ -17,10 +17,6 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
         headers={"WWW-Authenticate": "Bearer"},
     )
     if not token:
-        # Fallback to test user (id=1) if token is omitted in dev mode
-        user = db.query(User).first()
-        if user:
-            return user
         raise credentials_exception
 
     try:

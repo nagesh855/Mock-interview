@@ -14,6 +14,14 @@ class QuestionBase(BaseModel):
 class QuestionCreate(QuestionBase):
     pass
 
+class QuestionUpdate(BaseModel):
+    category_id: Optional[int] = None
+    level: Optional[str] = None
+    text: Optional[str] = None
+    expected_points: Optional[str] = None
+    sample_answer: Optional[str] = None
+    order_num: Optional[int] = None
+
 class QuestionRead(QuestionBase):
     id: int
     created_at: datetime

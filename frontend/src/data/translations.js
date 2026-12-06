@@ -13,6 +13,7 @@ export const TRANSLATIONS = {
       login: 'Login',
       register: 'Register',
       dashboard: 'Dashboard',
+      adminSignIn: 'Admin sign in',
       online: 'Online',
       offline: 'Offline',
       onlineTooltip: 'Online: System connected to cloud services',
@@ -56,14 +57,14 @@ export const TRANSLATIONS = {
       localRubric: 'Answer scoring',
       localRubricValue: 'Transparent local rubric',
       availableStatus: 'Available locally',
-      ai: 'AI grading service',
-      aiValue: 'Not configured',
+      ai: 'Offline interview assistant',
+      aiValue: 'Selects questions and evaluates completed practice with the local rubric',
       news: 'Current affairs feed',
       newsValue: 'Not configured',
       management: 'User and content management',
       managementValue: 'Not connected to this dashboard',
       unavailableStatus: 'Not connected',
-      notice: 'No server-side admin controls or live analytics are exposed in this dashboard yet.'
+      notice: 'Live server statistics appear below. The offline interview assistant selects questions and evaluates completed practice locally; it does not use cloud AI.'
     },
     hero: {
       offlineBadge: 'Offline-First Architecture',
@@ -428,6 +429,7 @@ export const TRANSLATIONS = {
       login: 'లాగిన్',
       register: 'రిజిస్టర్',
       dashboard: 'డాష్‌బోర్డ్',
+      adminSignIn: 'అడ్మిన్ లాగిన్',
       online: 'ఆన్‌లైన్',
       offline: 'ఆఫ్‌లైన్',
       onlineTooltip: 'ఆన్‌లైన్: క్లౌడ్ సర్వీసులకు అనుసంధానించబడింది',
@@ -471,14 +473,14 @@ export const TRANSLATIONS = {
       localRubric: 'సమాధాన స్కోరింగ్',
       localRubricValue: 'పారదర్శక స్థానిక రుబ్రిక్',
       availableStatus: 'స్థానికంగా అందుబాటులో ఉంది',
-      ai: 'AI మూల్యాంకన సేవ',
-      aiValue: 'కాన్ఫిగర్ కాలేదు',
+      ai: 'ఆఫ్‌లైన్ ఇంటర్వ్యూ సహాయకుడు',
+      aiValue: 'స్థానిక రుబ్రిక్‌తో ప్రశ్నలను ఎంచుకుని పూర్తయిన సాధనను మూల్యాంకనం చేస్తుంది',
       news: 'వర్తమాన వ్యవహారాల ఫీడ్',
       newsValue: 'కాన్ఫిగర్ కాలేదు',
       management: 'వినియోగదారు మరియు కంటెంట్ నిర్వహణ',
       managementValue: 'ఈ డాష్‌బోర్డ్‌కు అనుసంధానం కాలేదు',
       unavailableStatus: 'అనుసంధానం కాలేదు',
-      notice: 'ఈ డాష్‌బోర్డ్‌లో సర్వర్-సైడ్ అడ్మిన్ నియంత్రణలు లేదా ప్రత్యక్ష విశ్లేషణలు ఇంకా అందుబాటులో లేవు.'
+      notice: 'ప్రత్యక్ష సర్వర్ గణాంకాలు క్రింద కనిపిస్తాయి. ఆఫ్‌లైన్ ఇంటర్వ్యూ సహాయకుడు ప్రశ్నలను ఎంచుకుని సాధన పూర్తయినప్పుడు స్థానికంగా మూల్యాంకనం చేస్తుంది; క్లౌడ్ AI ఉపయోగించదు.'
     },
     hero: {
       offlineBadge: 'ఆఫ్‌లైన్-ఫస్ట్ ఆర్కిటెక్చర్',
@@ -843,6 +845,7 @@ export const TRANSLATIONS = {
       login: 'लॉग इन',
       register: 'साइन अप',
       dashboard: 'डैशबोर्ड',
+      adminSignIn: 'एडमिन लॉग इन',
       online: 'ऑनलाइन',
       offline: 'ऑफलाइन',
       onlineTooltip: 'ऑनलाइन: क्लाउड सेवाओं से जुड़ा हुआ है',
@@ -886,14 +889,14 @@ export const TRANSLATIONS = {
       localRubric: 'उत्तर स्कोरिंग',
       localRubricValue: 'पारदर्शी स्थानीय रूब्रिक',
       availableStatus: 'स्थानीय रूप से उपलब्ध',
-      ai: 'AI मूल्यांकन सेवा',
-      aiValue: 'कॉन्फ़िगर नहीं है',
+      ai: 'ऑफ़लाइन इंटरव्यू सहायक',
+      aiValue: 'स्थानीय रूब्रिक से प्रश्न चुनता है और पूरा अभ्यास मूल्यांकित करता है',
       news: 'समसामयिकी फ़ीड',
       newsValue: 'कॉन्फ़िगर नहीं है',
       management: 'उपयोगकर्ता और सामग्री प्रबंधन',
       managementValue: 'इस डैशबोर्ड से जुड़ा नहीं है',
       unavailableStatus: 'जुड़ा नहीं है',
-      notice: 'इस डैशबोर्ड में अभी सर्वर-साइड एडमिन नियंत्रण या लाइव विश्लेषण उपलब्ध नहीं हैं।'
+      notice: 'लाइव सर्वर आंकड़े नीचे दिखते हैं। ऑफ़लाइन इंटरव्यू सहायक प्रश्न चुनता है और पूरा अभ्यास स्थानीय रूप से मूल्यांकित करता है; यह क्लाउड AI का उपयोग नहीं करता।'
     },
     hero: {
       offlineBadge: 'ऑफ़लाइन-प्रथम आर्किटेक्चर',
